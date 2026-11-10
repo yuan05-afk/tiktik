@@ -8,7 +8,7 @@ __pycache__/
 .venv/
 
 # Tiktik output
-tiktik-report.html
+tiktik-report*.html
 *.kev
 /result.json
 
@@ -17,3 +17,6 @@ qnx800/
 *.ifs
 *.img
 *.qcow2
+images/
+*.so
+*.so.*
