@@ -84,9 +84,12 @@ static inline bbw_state_t *state_open(int create)
 static inline void thread_setup(const char *name, int prio, int policy)
 {
     struct sched_param sp = { .sched_priority = prio };
-    if (pthread_setschedparam(pthread_self(), policy, &sp) != 0) die("pthread_setschedparam");
-    pthread_setname_np(pthread_self(), name);
-    ThreadCtl(_NTO_TCTL_RUNMASK, (void *)0x1); /* VERIFY on QNX 8.0 */
+    int rc = pthread_setschedparam(pthread_self(), policy, &sp);
+    if (rc != EOK) { errno = rc; die("pthread_setschedparam"); }
+    rc = pthread_setname_np(pthread_self(), name);
+    if (rc != EOK) { errno = rc; die("pthread_setname_np"); }
+    /* The runmask must match a CPU cluster the system defines; CPU 0 alone is expected to. */
+    if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)0x1) == -1) die("ThreadCtl(_NTO_TCTL_RUNMASK)");
 }
 
 static inline int64_t now_ns(clockid_t clk)
@@ -96,7 +99,8 @@ static inline int64_t now_ns(clockid_t clk)
     return ts.tv_sec * NS_PER_SEC + ts.tv_nsec;
 }
 
-/* Consume CPU time (not wall time), so being preempted does not shorten the work. */
+/* Consume CPU time (not wall time), so being preempted does not shorten the work.
+ * VERIFY: CLOCK_THREAD_CPUTIME_ID resolution on the target is fine enough for 10 us bursts. */
 static inline void burn_us(long us)
 {
     int64_t end = now_ns(CLOCK_THREAD_CPUTIME_ID) + us * 1000LL;
