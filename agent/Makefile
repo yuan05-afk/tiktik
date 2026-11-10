@@ -8,11 +8,20 @@ CFLAGS  = -std=gnu11 -O2 -Wall -Wextra -Werror -Iinclude
 LDLIBS  = -ltraceparser
 OUT     = build/$(TARGET)
 
-$(OUT)/tiktik-agent: src/tiktik_agent.c include/tiktik.h
+$(OUT)/tiktik-agent: src/tiktik_agent.c src/timebase.h include/tiktik.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ src/tiktik_agent.c $(LDLIBS)
+
+# Host-side unit tests for the parts that need no QNX headers.
+HOSTCC ?= cc
+test: build/host/test_timebase
+	build/host/test_timebase
+
+build/host/test_timebase: tests/test_timebase.c src/timebase.h
+	@mkdir -p build/host
+	$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -o $@ tests/test_timebase.c
 
 clean:
 	rm -rf build
 
-.PHONY: clean
+.PHONY: clean test

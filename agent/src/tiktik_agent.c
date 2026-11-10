@@ -3,21 +3,25 @@
  * normalized NDJSON stream documented in docs/events.md.
  *
  *     tiktik-agent capture --duration <ms>     (must run as root)
+ *     tiktik-agent parse <file.kev>            (an existing tracelogger capture)
  *     tiktik-agent info
  *
- * STATUS: FIRST DRAFT, NOT YET COMPILED. Written from the QNX SDP 8.0
- * documentation without access to the SDP. Every line tagged VERIFY must be
- * checked against the headers under $QNX_TARGET and against `traceprinter`
- * output for the same capture before this file is trusted. See docs/STATUS.md.
+ * STATUS: NOT YET COMPILED. Checked against the QNX SDP 8.0 online
+ * documentation (C Library Reference, SAT User's Guide appendix "Current Trace
+ * Events and Data"); see docs/m0-findings.md section 4. Lines still tagged
+ * VERIFY depend on facts the documentation leaves open and must be checked
+ * against the headers under $QNX_TARGET and `traceprinter` output.
  *
  * Design notes
  *  - The instrumented kernel does the tracing; `tracelogger` saves the buffers;
  *    the traceparser library walks the .kev file and calls us back per event.
+ *  - Every event gets its own callback registration with a small descriptor, so
+ *    nothing depends on the numeric order of event codes inside a class.
  *  - Kernel-call, communication and user events do not carry a pid/tid. The
  *    thread that produced them is the one last seen RUNNING on that CPU, so we
  *    keep a small per-CPU "current thread" table.
- *  - Timestamps arrive as the low 32 bits of the cycle counter. The high bits
- *    come from the periodic CONTROL/TIME event.
+ *  - Timestamps arrive as the low 32 bits of ClockCycles(); timebase.h rebuilds
+ *    the full value.
  */
 #include <errno.h>
 #include <inttypes.h>
@@ -36,29 +40,32 @@
 #include <sys/utsname.h>
 
 #include "tiktik.h"
+#include "timebase.h"
 
 #define KEV_PATH "/dev/shmem/tiktik.kev"
 #define MAX_CPUS 64
+#define MAX_REGS 48
 
 typedef struct {
-    uint64_t cps;            /* cycles per second */
-    uint64_t msb;            /* high 32 bits of the cycle counter */
-    uint64_t first;          /* first timestamp seen, in cycles */
-    int have_first;
+    timebase_t tb;
     struct { int pid, tid; } cur[MAX_CPUS];
     unsigned long events;
+    unsigned long dropped;   /* sum of the kernel's CONTROLDROPPED counts */
 } ctx_t;
 
-static uint64_t to_ns(ctx_t *c, unsigned lsb)
+/* One callback registration: which normalized name to print, and how to read the data. */
+typedef struct {
+    ctx_t *ctx;
+    const char *name;
+    int k64;                 /* kernel-call event with 64-bit arguments (_NTO_TRACE_KERCALL64) */
+} reg_t;
+
+static reg_t regs[MAX_REGS];
+static unsigned nregs;
+
+static int stamp(ctx_t *c, unsigned lsb, int64_t *ns)
 {
-    uint64_t cycles = (c->msb << 32) | lsb;
-    if (!c->have_first) {
-        c->first = cycles;
-        c->have_first = 1;
-    }
-    cycles -= c->first;
-    /* split to avoid overflow: cycles * 1e9 does not fit in 64 bits for long traces */
-    return (cycles / c->cps) * 1000000000ULL + ((cycles % c->cps) * 1000000000ULL) / c->cps;
+    return tb_ns(&c->tb, lsb, ns);
 }
 
 static void json_str(const char *s, size_t max)
@@ -71,167 +78,217 @@ static void json_str(const char *s, size_t max)
     putchar('"');
 }
 
-static const char *state_name(unsigned event)
+static void print_head(ctx_t *c, int64_t t, unsigned cpu, const char *cls, const char *name, int pid, int tid)
 {
-    switch (event) { /* VERIFY: names against <sys/trace.h> */
-    case _NTO_TRACE_THDEAD:        return "THDEAD";
-    case _NTO_TRACE_THRUNNING:     return "THRUNNING";
-    case _NTO_TRACE_THREADY:       return "THREADY";
-    case _NTO_TRACE_THSTOPPED:     return "THSTOPPED";
-    case _NTO_TRACE_THSEND:        return "THSEND";
-    case _NTO_TRACE_THRECEIVE:     return "THRECEIVE";
-    case _NTO_TRACE_THREPLY:       return "THREPLY";
-    case _NTO_TRACE_THSIGSUSPEND:  return "THSIGSUSPEND";
-    case _NTO_TRACE_THSIGWAITINFO: return "THSIGWAITINFO";
-    case _NTO_TRACE_THNANOSLEEP:   return "THNANOSLEEP";
-    case _NTO_TRACE_THMUTEX:       return "THMUTEX";
-    case _NTO_TRACE_THCONDVAR:     return "THCONDVAR";
-    case _NTO_TRACE_THJOIN:        return "THJOIN";
-    case _NTO_TRACE_THINTR:        return "THINTR";
-    case _NTO_TRACE_THSEM:         return "THSEM";
-    default:                       return NULL;
-    }
+    printf("{\"k\":\"ev\",\"t\":%" PRId64 ",\"cpu\":%u,\"c\":\"%s\",\"e\":\"%s\",\"pid\":%d,\"tid\":%d",
+           t, cpu, cls, name, pid, tid);
+    c->events++;
 }
 
-/* CONTROL class: keep the high timestamp bits up to date. */
-static int on_control(tp_state_t st, void *data, unsigned header, unsigned time,
-                      unsigned *ev, unsigned len)
+/* Head of an event that has no pid/tid of its own: attribute it to the running thread. */
+static int head_current(ctx_t *c, unsigned header, unsigned time, const char *cls, const char *name)
 {
-    ctx_t *c = data;
-    (void)st; (void)time; (void)len;
-    if (_NTO_TRACE_GETEVENT(header) == _NTO_TRACE_CONTROLTIME) {
-        c->msb = ev[0]; /* VERIFY: ev[0] = msb, ev[1] = lsb */
+    int64_t t;
+    unsigned cpu = _NTO_TRACE_GETCPU(header);
+    if (!stamp(c, time, &t)) {
+        return 0;
+    }
+    print_head(c, t, cpu, cls, name, cpu < MAX_CPUS ? c->cur[cpu].pid : 0, cpu < MAX_CPUS ? c->cur[cpu].tid : 0);
+    return 1;
+}
+
+/* CONTROLTIME: msbtime, lsbtime. */
+static int on_time(struct traceparser_state *st, void *data, unsigned header, unsigned time,
+                   unsigned *ev, unsigned len)
+{
+    ctx_t *c = ((reg_t *)data)->ctx;
+    (void)st; (void)header; (void)time;
+    if (len >= 2) {
+        tb_control_time(&c->tb, ev[0], ev[1]);
     }
     return 0;
 }
 
-/* THREAD class: state changes. */
-static int on_thread(tp_state_t st, void *data, unsigned header, unsigned time,
+/* CONTROLDROPPED: dropped_events. */
+static int on_dropped(struct traceparser_state *st, void *data, unsigned header, unsigned time,
+                      unsigned *ev, unsigned len)
+{
+    ctx_t *c = ((reg_t *)data)->ctx;
+    (void)st; (void)header; (void)time;
+    if (len >= 1) {
+        c->dropped += ev[0];
+    }
+    return 0;
+}
+
+/* THREAD class: fast mode pid, tid; wide mode adds priority, policy. */
+static int on_thread(struct traceparser_state *st, void *data, unsigned header, unsigned time,
                      unsigned *ev, unsigned len)
 {
-    ctx_t *c = data;
+    reg_t *r = data;
+    ctx_t *c = r->ctx;
     unsigned cpu = _NTO_TRACE_GETCPU(header);
-    const char *name = state_name(_NTO_TRACE_GETEVENT(header));
+    int64_t t;
     (void)st;
-    if (name == NULL || len < 2) {
+    if (len < 2 || !stamp(c, time, &t)) {
         return 0;
     }
-    int pid = (int)ev[0], tid = (int)ev[1]; /* VERIFY: field order */
-    if (_NTO_TRACE_GETEVENT(header) == _NTO_TRACE_THRUNNING && cpu < MAX_CPUS) {
+    int pid = (int)ev[0], tid = (int)ev[1];
+    if (strcmp(r->name, "THRUNNING") == 0 && cpu < MAX_CPUS) {
         c->cur[cpu].pid = pid;
         c->cur[cpu].tid = tid;
     }
-    printf("{\"k\":\"ev\",\"t\":%" PRIu64 ",\"cpu\":%u,\"c\":\"THREAD\",\"e\":\"%s\",\"pid\":%d,\"tid\":%d",
-           to_ns(c, time), cpu, name, pid, tid);
+    print_head(c, t, cpu, "THREAD", r->name, pid, tid);
     if (len >= 3) {
-        printf(",\"prio\":%u", ev[2]); /* VERIFY: wide mode carries priority in ev[2] */
+        printf(",\"prio\":%u", ev[2]);
     }
     puts("}");
-    c->events++;
     return 0;
 }
 
-static void emit_current(ctx_t *c, unsigned header, unsigned time, const char *cls, const char *name)
-{
-    unsigned cpu = _NTO_TRACE_GETCPU(header);
-    int pid = cpu < MAX_CPUS ? c->cur[cpu].pid : 0;
-    int tid = cpu < MAX_CPUS ? c->cur[cpu].tid : 0;
-    printf("{\"k\":\"ev\",\"t\":%" PRIu64 ",\"cpu\":%u,\"c\":\"%s\",\"e\":\"%s\",\"pid\":%d,\"tid\":%d",
-           to_ns(c, time), cpu, cls, name, pid, tid);
-    c->events++;
-}
-
-/* COMM class: message passing. */
-static int on_comm(tp_state_t st, void *data, unsigned header, unsigned time,
+/* COMM class: SND_MESSAGE and REC_MESSAGE carry rcvid, pid; REPLY_MESSAGE carries tid, pid.
+ * VERIFY: whose pid each event carries (sender or receiver) against traceprinter. */
+static int on_comm(struct traceparser_state *st, void *data, unsigned header, unsigned time,
                    unsigned *ev, unsigned len)
 {
-    ctx_t *c = data;
+    reg_t *r = data;
+    ctx_t *c = r->ctx;
     (void)st;
-    if (len < 2) {
+    if (len < 2 || !head_current(c, header, time, "COMM", r->name)) {
         return 0;
     }
-    switch (_NTO_TRACE_GETEVENT(header)) { /* VERIFY: argument layout of each event */
-    case _NTO_TRACE_COMM_SMSG:
-        emit_current(c, header, time, "COMM", "SND_MESSAGE");
+    if (strcmp(r->name, "SND_MESSAGE") == 0) {
         printf(",\"a\":{\"rcvid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
-        break;
-    case _NTO_TRACE_COMM_RMSG:
-        emit_current(c, header, time, "COMM", "REC_MESSAGE");
+    } else if (strcmp(r->name, "REC_MESSAGE") == 0) {
         printf(",\"a\":{\"rcvid\":%u,\"from_pid\":%u}}\n", ev[0], ev[1]);
-        break;
-    case _NTO_TRACE_COMM_REPLY:
-        emit_current(c, header, time, "COMM", "REPLY_MESSAGE");
+    } else {
         printf(",\"a\":{\"to_tid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
-        break;
-    default:
-        break;
     }
     return 0;
 }
 
-/* Kernel-call entry: only the synchronisation calls the blame engine needs. */
-static int on_kercall(tp_state_t st, void *data, unsigned header, unsigned time,
-                      unsigned *ev, unsigned len)
+/* Kernel-call entry for the synchronisation calls: the first argument is the sync object
+ * address (sync_p). With _NTO_TRACE_KERCALL64 it is 64 bits wide and spans two words. */
+static int on_sync(struct traceparser_state *st, void *data, unsigned header, unsigned time,
+                   unsigned *ev, unsigned len)
 {
-    ctx_t *c = data;
-    const char *name;
+    reg_t *r = data;
+    ctx_t *c = r->ctx;
+    uint64_t obj;
     (void)st;
-    switch (_NTO_TRACE_GETEVENT(header)) { /* VERIFY: event number == __KER_* on entry */
-    case __KER_SYNC_MUTEX_LOCK:   name = "MUTEX_LOCK";   break;
-    case __KER_SYNC_MUTEX_UNLOCK: name = "MUTEX_UNLOCK"; break;
-    case __KER_SYNC_SEM_WAIT:     name = "SEM_WAIT";     break;
-    case __KER_SYNC_SEM_POST:     name = "SEM_POST";     break;
-    default:                      return 0;
-    }
-    if (len < 1) {
+    if (len < (r->k64 ? 2u : 1u)) {
         return 0;
     }
-    emit_current(c, header, time, "SYNC", name);
-    printf(",\"a\":{\"obj\":\"0x%x\"}}\n", ev[0]); /* VERIFY: ev[0] is the sync object address */
+    obj = r->k64 ? (((uint64_t)ev[1] << 32) | ev[0]) : ev[0]; /* VERIFY: low word first */
+    if (!head_current(c, header, time, "SYNC", r->name)) {
+        return 0;
+    }
+    printf(",\"a\":{\"obj\":\"0x%" PRIx64 "\"}}\n", obj);
     return 0;
 }
 
 /* USER class: Tiktik marks written with trace_logf(). */
-static int on_user(tp_state_t st, void *data, unsigned header, unsigned time,
+static int on_user(struct traceparser_state *st, void *data, unsigned header, unsigned time,
                    unsigned *ev, unsigned len)
 {
-    ctx_t *c = data;
+    ctx_t *c = ((reg_t *)data)->ctx;
     (void)st;
     if (_NTO_TRACE_GETEVENT(header) != TIKTIK_EVENT_MARK || len == 0) {
         return 0;
     }
-    emit_current(c, header, time, "USER", "MARK");
+    if (!head_current(c, header, time, "USER", "MARK")) {
+        return 0;
+    }
     fputs(",\"a\":{\"name\":", stdout);
     json_str((const char *)ev, len * sizeof(unsigned)); /* VERIFY: string payload location */
     puts("}}");
     return 0;
 }
 
-/* PROCESS class: names, so the host can show brake_ctrl/ctrl_loop instead of 4101:2. */
-static int on_process(tp_state_t st, void *data, unsigned header, unsigned time,
-                      unsigned *ev, unsigned len)
+/* PROCCREATE_NAME: ppid, pid, name. PROCTHREAD_NAME: pid, tid, name. */
+static int on_name(struct traceparser_state *st, void *data, unsigned header, unsigned time,
+                   unsigned *ev, unsigned len)
 {
-    (void)st; (void)data; (void)time;
-    switch (_NTO_TRACE_GETEVENT(header)) { /* VERIFY: layouts */
-    case _NTO_TRACE_PROCCREATE_NAME:
-        if (len > 2) {
-            char *path = (char *)&ev[2];
-            printf("{\"k\":\"proc\",\"pid\":%u,\"name\":", ev[1]);
-            json_str(basename(path), 64);
-            puts("}");
-        }
-        break;
-    case _NTO_TRACE_PROCTHREAD_NAME:
-        if (len > 2) {
-            printf("{\"k\":\"thr\",\"pid\":%u,\"tid\":%u,\"tname\":", ev[0], ev[1]);
-            json_str((const char *)&ev[2], (len - 2) * sizeof(unsigned));
-            puts("}");
-        }
-        break;
-    default:
-        break;
+    reg_t *r = data;
+    char buf[256];
+    size_t n;
+    (void)st; (void)header; (void)time;
+    if (len <= 2) {
+        return 0;
+    }
+    n = (len - 2) * sizeof(unsigned);
+    if (n >= sizeof buf) {
+        n = sizeof buf - 1;
+    }
+    memcpy(buf, &ev[2], n);
+    buf[n] = '\0';
+    if (strcmp(r->name, "proc") == 0) {
+        printf("{\"k\":\"proc\",\"pid\":%u,\"name\":", ev[1]);
+        json_str(basename(buf), 64);
+        puts("}");
+    } else {
+        printf("{\"k\":\"thr\",\"pid\":%u,\"tid\":%u,\"tname\":", ev[0], ev[1]);
+        json_str(buf, sizeof buf);
+        puts("}");
     }
     return 0;
+}
+
+static int attach(struct traceparser_state *tp, ctx_t *c, tracep_callb_func_t fn,
+                  unsigned cls, unsigned event, const char *name, int k64)
+{
+    if (nregs >= MAX_REGS) {
+        errno = ENOMEM;
+        return -1;
+    }
+    reg_t *r = &regs[nregs++];
+    r->ctx = c;
+    r->name = name;
+    r->k64 = k64;
+    return traceparser_cs(tp, r, fn, cls, k64 ? (event | _NTO_TRACE_KERCALL64) : event);
+}
+
+static int attach_all(struct traceparser_state *tp, ctx_t *c)
+{
+    static const struct { unsigned event; const char *name; } states[] = {
+        {_NTO_TRACE_THDEAD, "THDEAD"},           {_NTO_TRACE_THRUNNING, "THRUNNING"},
+        {_NTO_TRACE_THREADY, "THREADY"},         {_NTO_TRACE_THSTOPPED, "THSTOPPED"},
+        {_NTO_TRACE_THSEND, "THSEND"},           {_NTO_TRACE_THRECEIVE, "THRECEIVE"},
+        {_NTO_TRACE_THREPLY, "THREPLY"},         {_NTO_TRACE_THSIGSUSPEND, "THSIGSUSPEND"},
+        {_NTO_TRACE_THSIGWAITINFO, "THSIGWAITINFO"}, {_NTO_TRACE_THNANOSLEEP, "THNANOSLEEP"},
+        {_NTO_TRACE_THMUTEX, "THMUTEX"},         {_NTO_TRACE_THCONDVAR, "THCONDVAR"},
+        {_NTO_TRACE_THJOIN, "THJOIN"},           {_NTO_TRACE_THINTR, "THINTR"},
+        {_NTO_TRACE_THSEM, "THSEM"},             {_NTO_TRACE_THWAITPAGE, "THWAITPAGE"},
+    };
+    static const struct { unsigned event; const char *name; } syncs[] = {
+        {__KER_SYNC_MUTEX_LOCK, "MUTEX_LOCK"}, {__KER_SYNC_MUTEX_UNLOCK, "MUTEX_UNLOCK"},
+        {__KER_SYNC_SEM_WAIT, "SEM_WAIT"},     {__KER_SYNC_SEM_POST, "SEM_POST"},
+    };
+    int rc = 0;
+
+    rc |= attach(tp, c, on_time, _NTO_TRACE_CONTROL, _NTO_TRACE_CONTROLTIME, "TIME", 0);
+    rc |= attach(tp, c, on_dropped, _NTO_TRACE_CONTROL, _NTO_TRACE_CONTROLDROPPED, "DROPPED", 0);
+    rc |= attach(tp, c, on_name, _NTO_TRACE_PROCESS, _NTO_TRACE_PROCCREATE_NAME, "proc", 0);
+    rc |= attach(tp, c, on_name, _NTO_TRACE_PROCESS, _NTO_TRACE_PROCTHREAD_NAME, "thr", 0);
+    for (size_t i = 0; i < sizeof states / sizeof states[0]; i++) {
+        rc |= attach(tp, c, on_thread, _NTO_TRACE_THREAD, states[i].event, states[i].name, 0);
+    }
+    rc |= attach(tp, c, on_comm, _NTO_TRACE_COMM, _NTO_TRACE_COMM_SMSG, "SND_MESSAGE", 0);
+    rc |= attach(tp, c, on_comm, _NTO_TRACE_COMM, _NTO_TRACE_COMM_RMSG, "REC_MESSAGE", 0);
+    rc |= attach(tp, c, on_comm, _NTO_TRACE_COMM, _NTO_TRACE_COMM_REPLY, "REPLY_MESSAGE", 0);
+    for (size_t i = 0; i < sizeof syncs / sizeof syncs[0]; i++) {
+        rc |= attach(tp, c, on_sync, _NTO_TRACE_KERCALLENTER, syncs[i].event, syncs[i].name, 0);
+        rc |= attach(tp, c, on_sync, _NTO_TRACE_KERCALLENTER, syncs[i].event, syncs[i].name, 1);
+    }
+    if (nregs >= MAX_REGS) {
+        errno = ENOMEM;
+        return -1;
+    }
+    regs[nregs].ctx = c;
+    regs[nregs].name = "MARK";
+    rc |= traceparser_cs_range(tp, &regs[nregs++], on_user, _NTO_TRACE_USER, _NTO_TRACE_USERFIRST,
+                               _NTO_TRACE_USERLAST);
+    return rc;
 }
 
 static void print_meta(void)
@@ -239,31 +296,18 @@ static void print_meta(void)
     struct utsname u;
     uname(&u);
     printf("{\"k\":\"meta\",\"os\":\"%s\",\"release\":\"%s\",\"machine\":\"%s\",\"cpus\":%u,\"cps\":%" PRIu64 "}\n",
-           u.sysname, u.release, u.machine, (unsigned)_syspage_ptr->num_cpu,
+           u.sysname, u.release, u.machine, (unsigned)_syspage_ptr->num_cpu, /* VERIFY: num_cpu field */
            (uint64_t)SYSPAGE_ENTRY(qtime)->cycles_per_sec);
 }
 
-static int capture(unsigned ms)
+/* Turn a .kev file into NDJSON on stdout. */
+static int parse_file(const char *path)
 {
-    char cmd[160];
     ctx_t ctx;
     struct traceparser_state *tp;
-    unsigned secs = (ms + 999) / 1000;
-
-    if (geteuid() != 0) {
-        fprintf(stderr, "tiktik-agent: kernel tracing needs root\n");
-        return 2;
-    }
-    /* Wide mode gives the argument detail (priority, sync object) the engine needs.
-     * VERIFY: tracelogger options for a bounded capture on QNX 8.0. */
-    snprintf(cmd, sizeof cmd, "tracelogger -w -s %u -f %s >/dev/null 2>&1", secs, KEV_PATH);
-    if (system(cmd) != 0) {
-        fprintf(stderr, "tiktik-agent: tracelogger failed (is another trace running?)\n");
-        return 2;
-    }
 
     memset(&ctx, 0, sizeof ctx);
-    ctx.cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
+    ctx.tb.cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
     print_meta();
 
     tp = traceparser_init(NULL);
@@ -271,25 +315,44 @@ static int capture(unsigned ms)
         fprintf(stderr, "tiktik-agent: traceparser_init: %s\n", strerror(errno));
         return 2;
     }
-    /* VERIFY: class constants accepted by traceparser_cs_range() and the event ranges. */
-    traceparser_cs_range(tp, &ctx, on_control, _NTO_TRACE_CONTROL, _NTO_TRACE_CONTROLTIME, _NTO_TRACE_CONTROLTIME);
-    traceparser_cs_range(tp, &ctx, on_process, _NTO_TRACE_PROCESS, _NTO_TRACE_PROCCREATE, _NTO_TRACE_PROCTHREAD_NAME);
-    traceparser_cs_range(tp, &ctx, on_thread, _NTO_TRACE_THREAD, _NTO_TRACE_THDEAD, _NTO_TRACE_THSEM);
-    traceparser_cs_range(tp, &ctx, on_comm, _NTO_TRACE_COMM, _NTO_TRACE_COMM_SMSG, _NTO_TRACE_COMM_REPLY);
-    traceparser_cs_range(tp, &ctx, on_kercall, _NTO_TRACE_KERCALLENTER, __KER_SYNC_MUTEX_LOCK, __KER_SYNC_SEM_WAIT);
-    traceparser_cs_range(tp, &ctx, on_user, _NTO_TRACE_USER, _NTO_TRACE_USERFIRST, _NTO_TRACE_USERLAST);
-
-    if (traceparser(tp, NULL, KEV_PATH) != 0) {
-        fprintf(stderr, "tiktik-agent: could not parse %s: %s\n", KEV_PATH, strerror(errno));
+    if (attach_all(tp, &ctx) != 0) {
+        fprintf(stderr, "tiktik-agent: could not register trace callbacks: %s\n", strerror(errno));
+        traceparser_destroy(&tp);
+        return 2;
+    }
+    if (traceparser(tp, NULL, path) != 0) {
+        fprintf(stderr, "tiktik-agent: could not parse %s: %s\n", path, strerror(errno));
         traceparser_destroy(&tp);
         return 2;
     }
     traceparser_destroy(&tp);
-    unlink(KEV_PATH);
 
-    /* VERIFY: how to read the dropped-buffer count for this capture; 0 is a placeholder. */
-    printf("{\"k\":\"end\",\"events\":%lu,\"dropped\":0}\n", ctx.events);
+    /* Events we could not place in time are as lost to the analysis as kernel drops. */
+    printf("{\"k\":\"end\",\"events\":%lu,\"dropped\":%lu}\n", ctx.events, ctx.dropped + ctx.tb.untimed);
     return 0;
+}
+
+static int capture(unsigned ms)
+{
+    char cmd[160];
+    unsigned secs = (ms + 999) / 1000;
+    int rc;
+
+    if (geteuid() != 0) {
+        fprintf(stderr, "tiktik-agent: kernel tracing needs root\n");
+        return 2;
+    }
+    /* Wide mode gives the argument detail (priority, sync object) the engine needs.
+     * VERIFY: -s is time-based, but the default iterations limit (-n 32 buffers of ~16 KB)
+     * may end a busy capture early; compare the last event time with the requested duration. */
+    snprintf(cmd, sizeof cmd, "tracelogger -w -s %u -f %s >/dev/null 2>&1", secs, KEV_PATH);
+    if (system(cmd) != 0) {
+        fprintf(stderr, "tiktik-agent: tracelogger failed (is another trace running?)\n");
+        return 2;
+    }
+    rc = parse_file(KEV_PATH);
+    unlink(KEV_PATH);
+    return rc;
 }
 
 int main(int argc, char **argv)
@@ -298,12 +361,17 @@ int main(int argc, char **argv)
         print_meta();
         return 0;
     }
+    if (argc == 3 && strcmp(argv[1], "parse") == 0) {
+        return parse_file(argv[2]);
+    }
     if (argc == 4 && strcmp(argv[1], "capture") == 0 && strcmp(argv[2], "--duration") == 0) {
         long ms = strtol(argv[3], NULL, 10);
         if (ms > 0 && ms <= 600000) {
             return capture((unsigned)ms);
         }
     }
-    fprintf(stderr, "usage: tiktik-agent capture --duration <ms>\n       tiktik-agent info\n");
+    fprintf(stderr, "usage: tiktik-agent capture --duration <ms>\n"
+                    "       tiktik-agent parse <file.kev>\n"
+                    "       tiktik-agent info\n");
     return 2;
 }

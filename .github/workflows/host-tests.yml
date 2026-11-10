@@ -11,4 +11,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -e "host[dev]"
       - run: cd host && pytest -q
+      - run: make -C agent test
       - run: tiktik check samples/simulated/none.ndjson.gz
