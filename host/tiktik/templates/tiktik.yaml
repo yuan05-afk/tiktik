@@ -1,0 +1,53 @@
+# Tiktik contract file. Durations need a unit: ns, us, ms, s.
+version: 1
+
+target:
+  name: qemu
+  host: auto                       # ask `mkqnximage --getip` in image_dir, or put an IP here
+  image_dir: ~/qnx800/images/qemu/qemu
+  user: root                       # kernel tracing needs root
+  virtual: true                    # durations measured on QEMU are indicative only
+
+deploy:
+  - {from: build/x86_64/, to: /data/tiktik/demo/}
+
+workload:
+  start: /data/tiktik/demo/run.sh
+  stop: /data/tiktik/demo/stop.sh
+  warmup: 500ms
+  duration: 5s
+
+contracts:
+  - id: brake-latency
+    description: Brake command leaves within 2 ms of the pedal sample
+    type: latency
+    from: {mark: pedal_sample}
+    to: {mark: brake_cmd_out}
+    max: 2ms
+
+  - id: sensor-period
+    description: The pedal is sampled every 5 ms
+    type: period
+    thread: pedal_sensor/sample
+    every: 5ms
+    jitter: 500us
+
+  - id: no-inversion
+    description: The controller never waits while lower-priority work runs
+    type: no_priority_inversion
+    thread: brake_ctrl/*
+    max: 200us
+
+  - id: ctrl-blocked
+    description: The control loop is never blocked for long
+    type: max_blocked
+    thread: brake_ctrl/ctrl_loop
+    states: [MUTEX, SEM, SEND, REPLY]
+    max: 1ms
+
+  - id: telemetry-budget
+    description: Telemetry stays within its CPU budget
+    type: cpu_budget
+    thread: telemetry/*
+    max_percent: 40
+    window: 100ms

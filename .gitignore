@@ -1,0 +1,19 @@
+# Build output
+build/
+*.o
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Tiktik output
+tiktik-report.html
+*.kev
+/result.json
+
+# Never commit QNX SDP content
+qnx800/
+*.ifs
+*.img
+*.qcow2

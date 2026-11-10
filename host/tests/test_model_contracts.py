@@ -1,0 +1,160 @@
+"""Hand-written event sequences with known answers."""
+import pytest
+
+from conftest import ev, make_config, thr
+from tiktik.contracts import evaluate
+from tiktik.model import Model
+
+MS = 1_000_000
+A, B = (10, 1), (20, 1)
+
+
+def _base():
+    return [{"k": "meta", "os": "QNX", "release": "8.0.0"},
+            thr(10, 1, "app", "hi", 30), thr(20, 1, "bg", "lo", 5)]
+
+
+def _one(records, contract):
+    return evaluate(Model.build(records), make_config(contract))[0]
+
+
+def test_intervals_and_selectors():
+    recs = _base() + [ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(2 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30),
+                      ev(2 * MS, "THREAD", "THRUNNING", 20, 1, 5), ev(5 * MS, "THREAD", "THREADY", 20, 1, 5),
+                      ev(5 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(6 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    m = Model.build(recs)
+    assert [(i.start, i.end, i.state) for i in m.intervals[A]] == [
+        (0, 2 * MS, "RUNNING"), (2 * MS, 5 * MS, "NANOSLEEP"), (5 * MS, 6 * MS, "RUNNING")]
+    assert m.select("app/hi") == [A] and m.select("app") == [A] and m.select("*/lo") == [B]
+    assert m.select("10:1") == [A] and m.select("nope/*") == []
+    assert sum(r.end - r.start for r in m.running_between(1 * MS, 4 * MS) if r.key == B) == 2 * MS
+
+
+def test_events_out_of_order_are_sorted():
+    recs = _base() + [ev(3 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30), ev(0, "THREAD", "THRUNNING", 10, 1, 30)]
+    assert Model.build(recs).intervals[A][0].state == "RUNNING"
+
+
+def test_empty_capture_is_an_error():
+    with pytest.raises(ValueError):
+        Model.build(_base())
+
+
+def _marks(*pairs):
+    recs = _base() + [ev(0, "THREAD", "THRUNNING", 10, 1, 30)]
+    for start, end in pairs:
+        recs.append(ev(start, "USER", "MARK", 10, 1, name="in"))
+        if end is not None:
+            recs.append(ev(end, "USER", "MARK", 10, 1, name="out"))
+    recs.append(ev(100 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30))
+    return recs
+
+
+LAT = {"id": "l", "type": "latency", "from": {"mark": "in"}, "to": {"mark": "out"}, "max": "2ms"}
+
+
+def test_latency_pass_and_exact_boundary_passes():
+    r = _one(_marks((0, 1 * MS), (10 * MS, 12 * MS)), LAT)
+    assert r.status == "PASS" and r.samples == 2
+
+
+def test_latency_fail():
+    r = _one(_marks((0, 1 * MS), (10 * MS, 12 * MS + 1)), LAT)
+    assert r.status == "FAIL" and r.n_violations == 1 and r.violations[0].measured_ns == 2 * MS + 1
+
+
+def test_latency_missing_end_is_a_violation():
+    r = _one(_marks((0, 1 * MS), (10 * MS, None)), LAT)
+    assert r.status == "FAIL" and "no end event" in r.violations[0].note
+
+
+def test_latency_unknown_mark_is_error_not_pass():
+    r = _one(_marks((0, 1 * MS)), {**LAT, "to": {"mark": "typo"}})
+    assert r.status == "ERROR" and "matched no events" in r.error
+
+
+def test_selector_matching_nothing_is_error():
+    r = _one(_marks((0, 1 * MS)), {"id": "b", "type": "max_blocked", "thread": "ghost/*", "max": "1ms"})
+    assert r.status == "ERROR" and "matched no threads" in r.error
+
+
+def _periodic(gaps_ms):
+    recs, t = _base(), 0
+    recs.append(ev(0, "THREAD", "THNANOSLEEP", 10, 1, 30))
+    for gap in gaps_ms:
+        t += gap * MS
+        recs += [ev(t, "THREAD", "THRUNNING", 10, 1, 30), ev(t + 100_000, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    return recs
+
+
+PER = {"id": "p", "type": "period", "thread": "app/hi", "every": "5ms", "jitter": "500us"}
+
+
+def test_period_pass_and_fail():
+    assert _one(_periodic([5, 5, 5, 5]), PER).status == "PASS"
+    r = _one(_periodic([5, 5, 9, 5]), PER)
+    assert r.status == "FAIL" and r.n_violations == 1 and r.violations[0].measured_ns == 9 * MS
+
+
+def test_period_needs_two_activations():
+    assert _one(_periodic([5]), PER).status == "ERROR"
+
+
+def test_preemption_is_not_an_activation():
+    recs = _periodic([5, 5])
+    recs += [ev(10 * MS + 20_000, "THREAD", "THREADY", 10, 1, 30), ev(10 * MS + 40_000, "THREAD", "THRUNNING", 10, 1, 30)]
+    assert _one(recs, PER).samples == 1
+
+
+def _inversion(lower_prio):
+    """hi blocks on a mutex for 3 ms while another thread runs at `lower_prio`."""
+    return _base() + [
+        ev(0, "THREAD", "THRUNNING", 10, 1, 30),
+        ev(1 * MS, "SYNC", "MUTEX_LOCK", 10, 1, obj="0x1"), ev(1 * MS, "THREAD", "THMUTEX", 10, 1, 30),
+        ev(1 * MS, "THREAD", "THRUNNING", 20, 1, lower_prio),
+        ev(4 * MS, "SYNC", "MUTEX_UNLOCK", 20, 1, obj="0x1"), ev(4 * MS, "THREAD", "THREADY", 20, 1, 5),
+        ev(4 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(5 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+
+
+INV = {"id": "i", "type": "no_priority_inversion", "thread": "app/*", "max": "200us"}
+
+
+def test_inversion_detected_when_lower_priority_runs():
+    r = _one(_inversion(5), INV)
+    assert r.status == "FAIL" and r.violations[0].measured_ns == 3 * MS
+
+
+def test_boosted_holder_is_not_an_inversion():
+    assert _one(_inversion(30), INV).status == "PASS"
+
+
+def test_bounded_blocking_classification_and_medium_confidence():
+    r = _one(_inversion(5), {"id": "b", "type": "max_blocked", "thread": "app/hi", "max": "1ms"})
+    b = r.violations[0].blame
+    assert b["classification"] == "bounded_blocking"  # the holder itself ran the whole time
+    assert b["chain"][0]["holder"] == "bg/lo" and b["chain"][0]["confidence"] == "medium"
+
+
+def test_cpu_budget():
+    recs = _base()
+    for i in range(10):  # 6 ms of every 10 ms
+        recs += [ev(i * 10 * MS, "THREAD", "THRUNNING", 20, 1, 5), ev(i * 10 * MS + 6 * MS, "THREAD", "THNANOSLEEP", 20, 1, 5)]
+    c = {"id": "c", "type": "cpu_budget", "thread": "bg/*", "window": "20ms"}
+    assert _one(recs, {**c, "max_percent": 70}).status == "PASS"
+    r = _one(recs, {**c, "max_percent": 50})
+    assert r.status == "FAIL" and r.measured == "60 %"
+    assert _one(recs, {**c, "window": "1s", "max_percent": 50}).status == "ERROR"
+
+
+def test_dropped_events_turn_pass_into_inconclusive_but_keep_fail():
+    end = [{"k": "end", "events": 1, "dropped": 12}]
+    assert _one(_marks((0, 1 * MS)) + end, LAT).status == "INCONCLUSIVE"
+    assert _one(_marks((0, 9 * MS)) + end, LAT).status == "FAIL"
+
+
+def test_names_from_proc_and_partial_thr_records():
+    recs = [{"k": "proc", "pid": 10, "name": "app"}, {"k": "thr", "pid": 10, "tid": 1, "tname": "hi"},
+            ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(0, "THREAD", "THRUNNING", 10, 2, 9),
+            ev(MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    m = Model.build(recs)
+    assert m.name((10, 1)) == "app/hi" and m.name((10, 2)) == "app/tid2"

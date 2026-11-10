@@ -1,0 +1,450 @@
+{
+  "$defs": {
+    "CpuBudget": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "cpu_budget",
+          "title": "Type",
+          "type": "string"
+        },
+        "thread": {
+          "title": "Thread",
+          "type": "string"
+        },
+        "max_percent": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Percent",
+          "type": "number"
+        },
+        "window": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "thread",
+        "max_percent",
+        "window"
+      ],
+      "title": "CpuBudget",
+      "type": "object"
+    },
+    "DeployItem": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "title": "DeployItem",
+      "type": "object"
+    },
+    "EventSel": {
+      "additionalProperties": false,
+      "description": "Selects points in time: a named user mark, or a thread entering a state.",
+      "properties": {
+        "mark": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mark"
+        },
+        "thread_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThreadStateSel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "EventSel",
+      "type": "object"
+    },
+    "Latency": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "latency",
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/EventSel"
+        },
+        "to": {
+          "$ref": "#/$defs/EventSel"
+        },
+        "max": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Max",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "max"
+      ],
+      "title": "Latency",
+      "type": "object"
+    },
+    "MaxBlocked": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "max_blocked",
+          "title": "Type",
+          "type": "string"
+        },
+        "thread": {
+          "title": "Thread",
+          "type": "string"
+        },
+        "states": {
+          "default": [
+            "MUTEX",
+            "SEM",
+            "CONDVAR",
+            "SEND",
+            "REPLY"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "States",
+          "type": "array"
+        },
+        "max": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Max",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "thread",
+        "max"
+      ],
+      "title": "MaxBlocked",
+      "type": "object"
+    },
+    "NoPriorityInversion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "no_priority_inversion",
+          "title": "Type",
+          "type": "string"
+        },
+        "thread": {
+          "title": "Thread",
+          "type": "string"
+        },
+        "max": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Max",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "thread",
+        "max"
+      ],
+      "title": "NoPriorityInversion",
+      "type": "object"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "period",
+          "title": "Type",
+          "type": "string"
+        },
+        "thread": {
+          "title": "Thread",
+          "type": "string"
+        },
+        "every": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Every",
+          "type": "string"
+        },
+        "jitter": {
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Jitter",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "thread",
+        "every",
+        "jitter"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "default": "target",
+          "title": "Name",
+          "type": "string"
+        },
+        "host": {
+          "default": "auto",
+          "title": "Host",
+          "type": "string"
+        },
+        "image_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Dir"
+        },
+        "user": {
+          "default": "root",
+          "title": "User",
+          "type": "string"
+        },
+        "virtual": {
+          "default": false,
+          "title": "Virtual",
+          "type": "boolean"
+        },
+        "agent_path": {
+          "default": "/data/tiktik/tiktik-agent",
+          "title": "Agent Path",
+          "type": "string"
+        }
+      },
+      "title": "Target",
+      "type": "object"
+    },
+    "ThreadStateSel": {
+      "additionalProperties": false,
+      "properties": {
+        "thread": {
+          "title": "Thread",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "thread",
+        "state"
+      ],
+      "title": "ThreadStateSel",
+      "type": "object"
+    },
+    "Workload": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "string"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Env",
+          "type": "object"
+        },
+        "warmup": {
+          "default": 0,
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Warmup",
+          "type": "string"
+        },
+        "duration": {
+          "default": 5000000000,
+          "pattern": "^\\d+(\\.\\d+)?\\s*(ns|us|\u00b5s|ms|s)$",
+          "title": "Duration",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "title": "Workload",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "target": {
+      "$ref": "#/$defs/Target",
+      "default": {
+        "name": "target",
+        "host": "auto",
+        "image_dir": null,
+        "user": "root",
+        "virtual": false,
+        "agent_path": "/data/tiktik/tiktik-agent"
+      }
+    },
+    "deploy": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DeployItem"
+      },
+      "title": "Deploy",
+      "type": "array"
+    },
+    "workload": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Workload"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "contracts": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "cpu_budget": "#/$defs/CpuBudget",
+            "latency": "#/$defs/Latency",
+            "max_blocked": "#/$defs/MaxBlocked",
+            "no_priority_inversion": "#/$defs/NoPriorityInversion",
+            "period": "#/$defs/Period"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Latency"
+          },
+          {
+            "$ref": "#/$defs/Period"
+          },
+          {
+            "$ref": "#/$defs/MaxBlocked"
+          },
+          {
+            "$ref": "#/$defs/NoPriorityInversion"
+          },
+          {
+            "$ref": "#/$defs/CpuBudget"
+          }
+        ]
+      },
+      "title": "Contracts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "contracts"
+  ],
+  "title": "Config",
+  "type": "object"
+}

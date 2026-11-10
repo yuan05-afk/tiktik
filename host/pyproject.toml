@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tiktik"
+version = "0.1.0"
+description = "Timing contracts for QNX 8.0: unit tests for deadlines"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = ["typer>=0.12", "rich>=13", "pydantic>=2.6", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+tiktik = "tiktik.cli:app"
+
+[tool.setuptools]
+packages = ["tiktik"]
+
+[tool.setuptools.package-data]
+tiktik = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

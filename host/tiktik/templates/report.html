@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiktik report</title>
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--line:#2a3340;--text:#e6ebf2;--dim:#9aa7b7;--ok:#3fb68b;--bad:#f0675f;--warn:#e0a93b;--wait:#3a4556;--accent:#7ab7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:36px 0 12px}h3{font-size:17px;margin:0 0 8px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dim{color:var(--dim)}
+.banner{margin:16px 0;padding:10px 14px;border:1px solid var(--warn);border-radius:8px;background:#2a2413;color:#f3d28a}
+.verdict{display:inline-block;padding:4px 14px;border-radius:999px;font-weight:700;letter-spacing:.04em}
+.PASS{background:#143a2d;color:var(--ok)}.FAIL{background:#40201e;color:var(--bad)}
+.ERROR,.INCONCLUSIVE{background:#3a3016;color:var(--warn)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0;color:var(--dim)}
+.meta b{color:var(--text);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+tr:last-child td{border-bottom:0}
+.icon{font-weight:800;width:1.6em;display:inline-block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+.card.fail{border-left:4px solid var(--bad)}
+.explain{font-size:17px;margin:10px 0 16px}
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:14px 0}
+.node{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#11161d;min-width:170px}
+.node .role{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.node .who{font-weight:700}.node.victim{border-color:var(--bad)}.node.holder{border-color:var(--warn)}.node.interference{border-color:var(--accent)}
+.arrow{align-self:center;color:var(--dim);font-size:14px;max-width:170px;text-align:center}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#222b37;color:var(--dim);margin-right:6px}
+svg{width:100%;height:auto;display:block;margin-top:8px}
+svg text{fill:var(--dim);font:12px ui-monospace,Menlo,Consolas,monospace}
+svg text.lane{fill:var(--text);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--dim);font-size:14px}
+.sw{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle;margin-right:6px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
+footer{margin-top:40px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="data" type="application/json">__TIKTIK_DATA__</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent);
+const app=document.getElementById('app');
+const ICON={PASS:'✓',FAIL:'✗',ERROR:'!',INCONCLUSIVE:'?'};
+const BLOCKED=['MUTEX','SEM','CONDVAR','SEND','REPLY'];
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k]);}
+  for(const c of kids.flat()){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+function s(tag,attrs,...kids){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);
+  for(const c of kids.flat()){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+function fmt(ns){const a=Math.abs(ns);if(a>=1e9)return (ns/1e9).toFixed(2)+' s';if(a>=1e6)return (ns/1e6).toFixed(2)+' ms';if(a>=1e3)return Math.round(ns/1e3)+' µs';return ns+' ns';}
+const m=D.meta, approx=m.virtual?' (indicative)':'';
+
+app.append(h('h1',null,'Tiktik timing report '),h('div',null,h('span',{class:'verdict '+D.overall},ICON[D.overall]+' '+D.overall)));
+app.append(h('div',{class:'meta'},
+  h('span',null,'target ',h('b',null,m.target)),h('span',null,'OS ',h('b',null,m.os+' '+m.release+' · '+m.machine)),
+  h('span',null,'capture ',h('b',null,fmt(m.capture_ns))),h('span',null,'events ',h('b',null,m.events.toLocaleString())),
+  h('span',null,'dropped ',h('b',null,m.dropped))));
+if(m.source==='simulator')app.append(h('div',{class:'banner'},'Simulated capture. These events came from Tiktik’s built-in scheduler model, not from a QNX target.'));
+else if(m.virtual)app.append(h('div',{class:'banner'},'Virtual target. Durations are indicative; cause-and-effect findings (who blocked whom) remain valid.'));
+if(m.dropped>0)app.append(h('div',{class:'banner'},m.dropped+' trace events were dropped. Passing contracts are reported as inconclusive.'));
+
+app.append(h('h2',null,'Contracts'));
+const tb=h('tbody');
+for(const c of D.contracts){tb.append(h('tr',null,
+  h('td',null,h('span',{class:'icon',style:'color:var(--'+(c.status==='PASS'?'ok':c.status==='FAIL'?'bad':'warn')+')'},ICON[c.status]),h('span',{class:'mono'},c.id),
+     c.description?h('div',{class:'dim'},c.description):null),
+  h('td',null,c.type),h('td',{class:'mono'},c.error||c.measured),h('td',{class:'mono'},c.limit),
+  h('td',null,c.status==='FAIL'?(c.n_violations+' of '+c.samples):c.samples+' checked')));}
+app.append(h('table',null,h('thead',null,h('tr',null,['Contract','Type','Measured'+approx,'Limit','Samples'].map(x=>h('th',null,x)))),tb));
+
+const failing=D.contracts.filter(c=>c.violations.length);
+if(failing.length)app.append(h('h2',null,'Why they failed'));
+for(const c of failing){
+  c.violations.slice(0,1).forEach((v,i)=>{
+    const card=h('div',{class:'card fail'});
+    card.append(h('h3',null,h('span',{class:'mono'},c.id),' — ',(v.blame?v.blame.classification.replaceAll('_',' '):'violation'),
+      c.n_violations>1?h('span',{class:'dim'},'  (worst of '+c.n_violations+' violations)'):null));
+    card.append(h('div',null,h('span',{class:'tag'},'measured '+fmt(v.measured_ns)),h('span',{class:'tag'},'limit '+fmt(v.limit_ns)),
+      h('span',{class:'tag'},'at t = '+fmt(v.t0-0)),v.note?h('span',{class:'tag'},v.note):null));
+    if(v.explanation)card.append(h('p',{class:'explain'},v.explanation));
+    if(v.blame&&v.blame.wait)card.append(chain(v.blame));
+    if(v.timeline)card.append(timeline(v.timeline),legend());
+    if(v.blame&&v.blame.evidence.length){const ul=h('ul',{class:'mono'});
+      for(const e of v.blame.evidence)ul.append(h('li',null,'t='+(e.t_ns/1e6).toFixed(3)+' ms  '+e.event));
+      card.append(h('details',null,h('summary',null,'Evidence: trace events behind this finding'),ul));}
+    app.append(card);
+  });
+}
+
+app.append(h('h2',null,'Threads'));
+const tt=h('tbody');for(const t of D.threads)tt.append(h('tr',null,h('td',{class:'mono'},t.thread),h('td',null,t.pid+':'+t.tid),h('td',null,t.prio),h('td',null,t.cpu_pct+' %')));
+app.append(h('table',null,h('thead',null,h('tr',null,['Thread','pid:tid','Base priority','CPU'].map(x=>h('th',null,x)))),tt));
+app.append(h('footer',null,'Generated by Tiktik '+D.tiktik+' from '+(m.capture||'a live capture')+'. Every finding above is derived from kernel trace events.'));
+
+function chain(b){
+  const box=h('div',{class:'chain'});
+  box.append(h('div',{class:'node victim'},h('div',{class:'role'},'✗ waited '+fmt(b.wait.ns)),h('div',{class:'who mono'},b.victim.thread),h('div',{class:'dim'},'prio '+b.victim.prio)));
+  for(const l of b.chain){
+    const what={SEM:'on a semaphore',MUTEX:'on a mutex',CONDVAR:'on a condvar',SEND:'for a reply',REPLY:'for a reply'}[l.state]||l.state;
+    box.append(h('div',{class:'arrow'},'→ blocked '+what+(l.object?' '+l.object:'')+' →'));
+    box.append(h('div',{class:'node holder'},h('div',{class:'role'},'■ holder ('+l.confidence+' confidence)'),h('div',{class:'who mono'},l.holder||'unknown'),h('div',{class:'dim'},l.holder_prio!=null?'prio '+l.holder_prio:'')));
+  }
+  if(b.interference.length){const i=b.interference[0];
+    box.append(h('div',{class:'arrow'},b.chain.length?'← kept off the CPU by ←':'← CPU taken by ←'));
+    box.append(h('div',{class:'node interference'},h('div',{class:'role'},'▲ ran '+fmt(i.ran_ns)),h('div',{class:'who mono'},i.thread),h('div',{class:'dim'},'prio '+i.prio)));}
+  return box;
+}
+function fill(state){if(state==='RUNNING')return 'var(--ok)';if(state==='READY')return 'url(#ready)';if(BLOCKED.includes(state))return 'url(#blocked)';return 'var(--wait)';}
+function timeline(T){
+  const L=230,W=930,RH=30,top=26,H=top+T.lanes.length*RH+26,span=T.t1-T.t0||1;
+  const x=t=>L+(t-T.t0)/span*W;
+  const svg=s('svg',{viewBox:'0 0 '+(L+W+10)+' '+H,role:'img','aria-label':'Thread timeline around the violation'});
+  svg.append(s('defs',null,
+    s('pattern',{id:'ready',width:8,height:8,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},s('rect',{width:8,height:8,fill:'#5b4a1c'}),s('rect',{width:4,height:8,fill:'#e0a93b'})),
+    s('pattern',{id:'blocked',width:8,height:8,patternUnits:'userSpaceOnUse'},s('rect',{width:8,height:8,fill:'#f0675f'}),s('path',{d:'M0 0L8 8M8 0L0 8',stroke:'#5a1f1c','stroke-width':1.5}))));
+  svg.append(s('rect',{x:x(T.focus[0]),y:top-6,width:Math.max(2,x(T.focus[1])-x(T.focus[0])),height:T.lanes.length*RH+8,fill:'#ffffff',opacity:.06}));
+  T.lanes.forEach((ln,i)=>{
+    const y=top+i*RH;
+    svg.append(s('text',{class:'lane',x:0,y:y+15},ln.thread));
+    svg.append(s('text',{x:0,y:y+27,style:'font-size:10px'},ln.role+' · base prio '+ln.prio));
+    svg.append(s('rect',{x:L,y:y+3,width:W,height:RH-10,fill:'#11161d'}));
+    for(const [a,b,st,p] of ln.intervals){
+      const r=s('rect',{x:x(a),y:y+3,width:Math.max(.6,x(b)-x(a)),height:RH-10,fill:fill(st)});
+      r.append(s('title',null,ln.thread+'  '+st+'  prio '+p+'  '+fmt(b-a)+'  (t='+(a/1e6).toFixed(3)+' ms)'));svg.append(r);}
+  });
+  const seen={};
+  for(const [t,name] of T.marks){const g=s('line',{x1:x(t),x2:x(t),y1:top-6,y2:top+T.lanes.length*RH,stroke:'var(--accent)','stroke-width':1,opacity:.7});
+    g.append(s('title',null,name+' at t='+(t/1e6).toFixed(3)+' ms'));svg.append(g);
+    if(!seen[name]){seen[name]=1;svg.append(s('text',{x:x(t)+3,y:top-10,style:'fill:var(--accent)'},name));}}
+  for(let i=0;i<=5;i++){const t=T.t0+span*i/5;svg.append(s('text',{x:x(t),y:H-6,'text-anchor':i===5?'end':i===0?'start':'middle'},('+'+fmt(t-T.focus[0])).replace('+-','\u2212')));}
+  return svg;
+}
+function legend(){return h('div',{class:'legend'},
+  h('span',null,h('span',{class:'sw',style:'background:var(--ok)'}),'running'),
+  h('span',null,h('span',{class:'sw',style:'background:repeating-linear-gradient(45deg,#e0a93b 0 4px,#5b4a1c 4px 8px)'}),'ready, waiting for CPU'),
+  h('span',null,h('span',{class:'sw',style:'background:#f0675f;outline:1px dashed #5a1f1c'}),'blocked (mutex, semaphore, send, reply)'),
+  h('span',null,h('span',{class:'sw',style:'background:var(--wait)'}),'idle wait (sleep, receive)'),
+  h('span',null,h('span',{class:'sw',style:'background:var(--accent);width:3px'}),'user mark'));}
+})();
+</script>
+</body>
+</html>
