@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-06 (session 4: public repo, late-wakeup blame, AI layer, MCP server, recorded agent loop, codelab). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -19,8 +19,10 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | `tiktik run --bug fixed-prio` | 1/1: "server without priority inheritance" (status_srv stuck at prio 10) |
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
-| HTML report | Rendered from the real `sem-lock`, `hog` and `none` captures and checked in a headless browser at 1440×900 and 390×844: no console errors, no sideways scroll on mobile, one card per root cause. Screenshot: `docs/img/report-sem-lock.png` |
-| Host engine | `cd host && pytest -q` → 71 pass (44 original, regression tests for every bug below, AI and MCP tests). `make -C agent test` passes |
+| HTML report | Redesigned in session 5 (light "datasheet" layout, margin gauge per contract, numbered findings). Rendered from the real `sem-lock`, `hog` and `none` captures and checked in a headless browser at 1440×900, 1280×1000 and 390×844: no console errors, no sideways page scroll on mobile (the timeline scrolls inside its own box). Screenshots: `docs/img/report-*.png` |
+| Host engine | `cd host && pytest -q` → 80 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
+| Live AI (Groq, `openai/gpt-oss-120b`) | Session 5. `tiktik explain` on `sem-lock`, `fixed-prio` and `hog`: final run, all 4 root-cause groups got a model explanation that passed the guard. Earlier runs in the same session fell back honestly (one rate limit; one invented "30 ms"/prio 55). `tiktik draft`: "pedal sensor never blocked > 500 µs" became a valid `max_blocked` contract that fails on `sem-lock` (25.96 ms); "pedal sensor sampled every 5 ms" became a `period` with a stated 10% jitter; "gearbox controller every 10 ms" is rejected with exit 2 because no such thread exists. Key passed only through the environment; outputs in `~/m0work/live/` (not in the repo) |
+| Codelab PR | https://github.com/qnx/codelabs/pull/104 (open). Adds only the markdown; `generate-codelabs.js` 0 warnings, landing tests 41/41. Not rendered with `claat` locally (downloading the binary was blocked by the sandbox) |
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
 | Agent loop | A coding agent (headless, MCP tools plus Read/Edit/Grep/Glob, no shell) took the seeded sem-lock build from 4 failing contracts to 5 passing in 13 turns, 36 s, on the target. Full record: `docs/agent-loop.md` |
 | Codelab | `codelab/catch-priority-inversion-qnx8/` (QNX codelab format). Every command and output re-run from a fresh clone of the public repo on the target, including the raw `tracelogger`/`traceprinter` step |
@@ -48,10 +50,18 @@ Found in session 4 (each fixed with a regression test):
 15. When the kernel's own clock thread (procnto, prio 254) starved a thread, the hint said to review that thread's priority. Starvation by the kernel now says so and points at emulation overhead or interrupt load.
 16. The HTML report labelled every timeline lane "base prio 0" (same cause as 11, different code path), repeated one card per failing contract when they shared a root cause, let a long shared-memory object id run under the next card, scrolled sideways on a phone, and listed 127 threads in pid order. All fixed; the lane priority has a regression test on the real capture, the rest was checked in the browser.
 
+Found in session 5 on the first live model runs (each fixed with a regression test):
+
+17. The grounding check compared durations as text, so a correct "6 ms" was rejected against evidence "6.00 ms". Durations now compare as exact values ("6 ms" = "6.00 ms" = "6000 µs"; "39 ms" against "39.03 ms" is still rejected).
+18. The model suggested `MutexCreate`, which QNX 8.0 does not have, and the guard let it through. API-like names must now be in `KNOWN_APIS` (`host/tiktik/explain.py`), every entry checked against the SDP 8.0 headers. The prompt also says when not to call something an inversion, that `ThreadCtl` does not set priority and that `SCHED_RR` never helps a lower priority (all three errors appeared in live output). Draft no longer swaps an unknown thread for an unrelated one.
+
 ## Known gaps
 
 - **Timing noise on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing, and the kernel clock tick occasionally takes ~0.4 ms. The demo's sensor-period jitter is 1 ms (500 µs on hardware). About 1 in 10 healthy runs still misses one contract by a few hundred µs; Tiktik labels these honestly (late wake-up, kernel held the CPU). For the video: record a few green runs and pick one; do not edit outputs.
-- **`explain` and `draft` have not been run against a live model.** No API key on the dev machine; both are tested with a scripted model (grounding check, retry, fallback, validation, append). Needs one live run before the video.
+- **The AI guard checks names and numbers, not reasoning.** It catches invented durations, threads and API names. It does not catch a wrong argument list or a loose constant name: one accepted live answer wrote `ChannelCreate(0, ...)` (it takes one argument) and "SYNC_MUTEX". The verdict is never affected; the explanation text can be imprecise.
+- Live AI was verified with Groq only. The Anthropic path is tested with a scripted model; no Anthropic key on the dev machine.
+- Groq's free tier rate-limits a burst of calls; the client retries once after `Retry-After` and otherwise falls back to the deterministic explanation.
+- PRD R-8 asked for a dark report theme. The report is now light by your request in session 5 (the dark card design looked generated). Status words stay text, not colour alone.
 - The agent-loop record used a clone on the Windows disk because Claude Code on Windows refuses edits under `\\wsl.localhost` (two earlier runs diagnosed correctly but could not edit). Documented in `docs/agent-loop.md`.
 - In the `hog` capture, brake-latency's small miss (0.28 ms) is labelled "bounded blocking"; the real cause is telemetry hogging the CPU at prio 50, which the sensor-period card names. The label is weak, not wrong about who held what.
 - `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
@@ -60,7 +70,7 @@ Found in session 4 (each fixed with a regression test):
 - Not started: resource manager (`/dev/tiktik`), host-side traceprinter fallback parser, Raspberry Pi run.
 - The QNX Software Center command-line client failed to log in with correct credentials; the GUI worked (m0-findings §3). Ask in Discord if CLI installs are needed.
 - `pip install` setuptools deprecation warnings (licence table, templates package); harmless.
-- Codelab not yet submitted to `qnx/codelabs` (needs your go-ahead; the bonus prize needs its URL on the form). Its `authors:` field holds the GitHub handle; change it if you want your name there.
+- The codelab's `authors:` field holds the GitHub handle (in the repo and in PR #104); other codelabs use a real name. Change it on the PR branch if you want your name there.
 
 ## Where things are
 
@@ -73,8 +83,7 @@ Found in session 4 (each fixed with a regression test):
 
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
-1. One live run of `tiktik explain` and `tiktik draft` with an API key; record the output.
-2. Video (PRD §13): agent loop as the centrepiece, under 2:59, captions, no brand names.
-3. Open the codelab PR to `qnx/codelabs` (your go-ahead) and put its URL on the form.
-4. Devpost write-up (PRD §12.1).
-5. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.
+1. Video (you, with ElevenLabs and the avp-video-playbook skill): agent loop as the centrepiece, under 2:59, captions. The target VM was stopped at the end of session 5 (the host ran low on memory); boot it again with `mkqnximage --run=-h` before recording.
+2. Paste `docs/devpost.md` into the Devpost form; add the video link (the codelab link is filled in).
+3. Watch qnx/codelabs#104 for review comments.
+4. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.

@@ -1,6 +1,6 @@
 # Devpost write-up (draft)
 
-Paste section by section into the Devpost form. Every number below comes from a run recorded in this repository (`docs/agent-loop.md`, `docs/m0-findings.md`, `samples/qnx/`). Fill in the two links marked TODO before submitting.
+Paste section by section into the Devpost form. Every number below comes from a run recorded in this repository (`docs/agent-loop.md`, `docs/m0-findings.md`, `samples/qnx/`). Fill in the video link marked TODO before submitting.
 
 ---
 
@@ -29,7 +29,7 @@ You write timing requirements as contracts in `tiktik.yaml`: latency between two
   Same root cause: sensor-period, no-inversion, ctrl-blocked
 ```
 
-[report screenshot: docs/img/report-sem-lock.png]
+[report screenshots: docs/img/report-finding.png, docs/img/report-contracts.png; pipeline: docs/img/pipeline.png]
 
 Output: terminal, a self-contained HTML report with the blame chain and a thread timeline, JUnit XML for CI, and JSON.
 
@@ -46,9 +46,9 @@ It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP
 ```
 
 - **On-target agent (C, built with `qcc`)**: drives `tracelogger`, decodes the `.kev` file with the QNX traceparser library, and prints a normalized event stream. It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so one semaphore shared by three processes is one object even though its address differs in each. Its output matches QNX's own `traceprinter` record for record (16,445 of 16,445 events, 0 ns difference).
-- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 71 tests.
+- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 80 tests.
 - **Demo (C)**: a four-process brake-by-wire system using QNX message passing, pulses and timers, a process-shared mutex, and three seedable timing bugs.
-- **AI, on a short leash**: `tiktik explain` rewrites a blame chain in plain language and `tiktik draft` turns an English requirement into a contract. The model never decides a verdict. Every number and thread name in an explanation is checked against the trace, and a drafted contract must validate and run on a real capture before it is shown. When no model is available, the deterministic output is used.
+- **AI, on a short leash**: `tiktik explain` rewrites a blame chain in plain language and `tiktik draft` turns an English requirement into a contract. The model never decides a verdict. Every number and thread name in an explanation is checked against the trace, every API name against a list taken from the SDP 8.0 headers, and a drafted contract must validate and run on a real capture before it is shown. When no model is available, the deterministic output is used. Verified live with Groq (`openai/gpt-oss-120b`); Anthropic models are also supported.
 
 ## Why QNX
 
@@ -61,13 +61,13 @@ A timing contract means something only on an OS that gives timing guarantees. Ti
 - pulses and timers, `ClockCycles()` and the system page for the demo,
 - `mkqnximage` and `qcc` from SDP 8.0 for the target and the build.
 
-The README's "Evidence of QNX use" table links each one to the file that uses it.
+The README's "QNX 8.0 technology used" table links each one to the file that uses it.
 
 ## Challenges
 
 - **The real target disagreed with the plan, ten times.** Examples: the demo's CPU-burn loop made a kernel call on every iteration and dropped 3.1 million trace events in 4 seconds; `REC_MESSAGE` names the receiver, not the sender; QNX timers fire on the 1 ms tick, so the first demo never actually inverted; a shared semaphore had a different address in every process. Each finding and its fix is written down in `docs/m0-findings.md`.
 - **Finding the holder of a lock nobody owns.** A semaphore has no owner in the kernel. Tiktik identifies the holder from who took it and who released it right before the waiter woke, and reports its confidence.
-- **Keeping AI grounded.** The model explains; the rules decide. A model answer that mentions a number or a thread that is not in the trace evidence is rejected and replaced by the deterministic explanation.
+- **Keeping AI grounded.** The model explains; the rules decide. A model answer that mentions a number or a thread that is not in the trace evidence is rejected and replaced by the deterministic explanation. The first live run showed that was not enough: the model suggested `MutexCreate`, a QNX call that does not exist. API names are now checked too, against a list verified in the SDP 8.0 headers.
 - **Honesty on a virtual target.** Durations from QEMU are labelled indicative. A late timer is labelled a late wake-up, and time taken by the kernel's own clock thread is labelled as kernel overhead, instead of blaming whatever thread happened to be nearby. Dropped trace events turn a pass into "inconclusive", and a contract that matches no thread is an error, never a silent pass.
 
 ## Accomplishments
@@ -84,7 +84,8 @@ The fastest way to understand a real-time OS is to trace it. Every wrong assumpt
 
 - A `/dev/tiktik` resource manager so contracts can be checked continuously on the target.
 - Contract inference: propose contracts from a healthy baseline capture.
-- Raspberry Pi hardware numbers, and upstreaming the codelab to the QNX codelabs site.
+- Raspberry Pi hardware numbers.
+- Getting the codelab merged into the QNX codelabs site (submitted as qnx/codelabs#104).
 
 ## Try it in 60 seconds (no QNX install needed)
 
@@ -99,7 +100,7 @@ tiktik check samples/qnx/none.ndjson.gz                            # passes
 
 - Code: https://github.com/yuan05-afk/tiktik (Apache-2.0)
 - Video: TODO
-- Codelab: TODO (URL of the qnx/codelabs PR or page; repo copy: `codelab/catch-priority-inversion-qnx8/`)
+- Codelab: https://github.com/qnx/codelabs/pull/104 (repo copy: `codelab/catch-priority-inversion-qnx8/`)
 
 ## Built with
 

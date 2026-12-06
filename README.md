@@ -1,16 +1,44 @@
-# Tiktik — timing contracts for QNX 8.0
+# Tiktik
 
-**Unit tests for deadlines.** Write a timing requirement as a contract, run it against a QNX 8.0 target, and get a pass/fail verdict with the chain of threads that caused any miss.
+**Unit tests for deadlines on QNX 8.0. Write a timing requirement as a contract, run it against a real QNX target, and get pass or fail plus the chain of threads that made you late.**
+
+[![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-1C1B18)](https://www.qnx.com/developers/docs/8.0/)
+[![C](https://img.shields.io/badge/Agent-C_·_qcc-555555?logo=c&logoColor=white)](agent/)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](host/)
+[![Tests](https://img.shields.io/badge/host_tests-80_passing-2E6A4C)](host/tests/)
+[![MCP](https://img.shields.io/badge/MCP-8_tools-C4461C)](docs/agent-loop.md)
+[![QNX Global Hackathon](https://img.shields.io/badge/QNX_Global_Hackathon-2026-1C1B18)](https://qnx.devpost.com/)
+[![Licence: Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-596069)](LICENSE)
+
+**QNX Global Hackathon** submission. Built by **Yuan Andrei C. Mariano**.
+
+<p align="center">
+  <img src="docs/img/report-finding.png" width="880" alt="Tiktik report for a real QNX 8.0 capture: unbounded priority inversion. brake_ctrl/ctrl_loop (prio 45) waited 25.37 ms on a semaphore held by diag_logger/main (prio 10) while telemetry/compress (prio 20) ran for 24.64 ms. Below, a timeline of the four threads involved." />
+</p>
+
+> **Everything on this page was run on QNX 8.0.** The captures, screenshots and numbers come from a QNX SDP 8.0 QEMU x86_64 target and are checked into `samples/qnx/`. Durations from a virtual machine are labelled indicative in every output. What is and is not verified is listed in [`docs/STATUS.md`](docs/STATUS.md).
+
+---
+
+## Overview
+
+Timing bugs pass every functional test. A lock that is a semaphore instead of a mutex still gives correct mutual exclusion and compiles cleanly. On QNX it can also let a priority-45 control loop wait **25 ms** behind a priority-10 logger, because a semaphore has no owner for the kernel to boost. Mars Pathfinder kept resetting itself in 1997 because of this kind of priority inversion. Today the usual way to find one is to capture a kernel trace and read a timeline by hand, after someone has already noticed a missed deadline.
+
+**Tiktik** makes timing a test you write before anything goes wrong:
+
+1. You state requirements in `tiktik.yaml`: latency between two trace marks, a period with jitter, maximum blocked time, no priority inversion, CPU budget.
+2. `tiktik run` builds and deploys your code to a QNX 8.0 target, records a kernel trace with the instrumented kernel, and checks every contract.
+3. For each miss it reads the trace to find **what the late thread waited on, who held it, and who ran instead**, and names the cause by fixed rules.
+4. Results go to the terminal, a one-file HTML report, JUnit XML for CI, JSON, and an MCP server that lets a coding agent fix the bug on the target.
 
 ```yaml
 - id: brake-latency
+  description: Brake command leaves within 2 ms of the pedal sample
   type: latency
   from: {mark: pedal_sample}
   to:   {mark: brake_cmd_out}
   max: 2ms
 ```
-
-Output from a real QNX 8.0 target (`samples/qnx/sem-lock.ndjson.gz`):
 
 ```
  ✗ brake-latency     25.96 ms worst         limit 2.00 ms   (21 of 837 samples)
@@ -23,139 +51,229 @@ Output from a real QNX 8.0 target (`samples/qnx/sem-lock.ndjson.gz`):
   Likely fix: Guard this data with a mutex instead of a semaphore.
 ```
 
-The HTML report (`--report report.html`, one self-contained file) shows the same finding with the blame chain and a timeline of the threads involved:
-
-![Tiktik HTML report: one card for an unbounded priority inversion, with the blame chain brake_ctrl → diag_logger ← telemetry and a timeline of the four threads](docs/img/report-sem-lock.png)
-
 *Tiktik* is Tagalog for "spy", and it sounds like a clock.
 
-> **Project status: runs on QNX 8.0.** The agent, the demo, `tiktik run` and the MCP server work end to end on a QNX SDP 8.0 QEMU x86_64 target, and the agent's output matches QNX's own `traceprinter` record for record. A coding agent has fixed the demo's priority inversion on the target through the MCP tools ([docs/agent-loop.md](docs/agent-loop.md)). Not yet verified: `explain` and `draft` against a live model (tested with a scripted model only), Raspberry Pi hardware. See [docs/STATUS.md](docs/STATUS.md) for exactly what is and is not verified.
->
-> **New to priority inversion or QNX tracing?** The codelab [Catch a priority inversion on QNX 8.0](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) walks through it step by step, raw `tracelogger` output included.
+---
 
-## Try it in 60 seconds (no QNX install needed)
+## Try it now
+
+No QNX install needed. The captures in `samples/qnx/` were recorded on a QNX 8.0 target.
 
 ```sh
 pip install -e host
-tiktik check samples/qnx/sem-lock.ndjson.gz --report report.html   # fails, explains why
+tiktik check samples/qnx/sem-lock.ndjson.gz --report report.html   # fails, and says why
 tiktik check samples/qnx/none.ndjson.gz                            # passes
 ```
 
-The captures under `samples/qnx/` were recorded on a QNX 8.0 target (QEMU x86_64) with `tiktik run --keep`. Durations from a virtual machine are labelled indicative. `samples/simulated/` holds captures from Tiktik's built-in scheduler model, and every output says so.
+| Capture | What was running | Verdict |
+| --- | --- | --- |
+| [`none`](samples/qnx/none.ndjson.gz) | The brake-by-wire demo, healthy | 5 of 5 pass. Brake latency 989 µs worst against 2 ms |
+| [`sem-lock`](samples/qnx/sem-lock.ndjson.gz) | Shared data guarded by a semaphore instead of a mutex | 4 fail: **unbounded priority inversion**, 25.96 ms worst |
+| [`fixed-prio`](samples/qnx/fixed-prio.ndjson.gz) | Diagnostics server channel created with `_NTO_CHF_FIXED_PRIORITY` | 4 fail: **server without priority inheritance**, 28.48 ms worst |
+| [`hog`](samples/qnx/hog.ndjson.gz) | Telemetry raised to prio 50 | 2 fail: **CPU starvation by higher priority**, sensor gap 39.03 ms |
 
-## Run it on a QNX 8.0 target
+**New to priority inversion or QNX tracing?** The codelab [Catch a priority inversion on QNX 8.0](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) goes from booting a QEMU target to writing your own contract, with raw `tracelogger` output along the way. It is submitted to the QNX codelabs site as [qnx/codelabs#104](https://github.com/qnx/codelabs/pull/104).
 
-Requirements: QNX SDP 8.0 (free non-commercial licence through QNX Everywhere), Python 3.11+ on an Ubuntu 22.04/24.04 host (tested: Ubuntu 24.04 in WSL2 with nested KVM), `qemu-system-x86 bridge-utils libvirt-clients libvirt-daemon-system`.
+---
 
-1. Install SDP 8.0 into `~/qnx800` with the QNX Software Center (deploy the licence to yourself in the myQNX License Manager first).
-2. Build and boot a QEMU target with root ssh (`--ssh-ident` is what enables root login):
+## What makes this different
 
-   ```sh
-   source ~/qnx800/qnxsdp-env.sh
-   test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
-   mkdir -p ~/qnx-images/qemu && cd ~/qnx-images/qemu
-   mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --hostname=tiktik-qemu
-   mkqnximage --run=-h && mkqnximage --getip
-   ```
+### 1. It reads the kernel, not your logs
 
-   QEMU networking needs libvirt's `default` network running (`sudo virsh net-start default`); the first `--run` asks for sudo to allow the bridge helper.
-3. Build, check and run (from the repo root):
+A small C agent ([`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c)) drives `tracelogger` on the target, decodes the `.kev` file with QNX's traceparser library and prints one normalized event stream ([`docs/events.md`](docs/events.md)). It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so a semaphore shared by three processes is one object even though its address differs in each. The agent's output equals QNX's own `traceprinter` record for record: **16,445 of 16,445 events, 0 ns difference** ([`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py)).
 
-   ```sh
-   python3 -m venv .venv && . .venv/bin/activate && pip install -e host
-   make -C agent                      # qcc, x86_64; add TARGET=aarch64le for Raspberry Pi
-   make -C examples/brake-by-wire
-   tiktik doctor                      # toolchain, ssh, root, tracelogger, agent
-   tiktik run --bug sem-lock          # deploy, capture a kernel trace, check contracts
-   tiktik run --bug none
-   ```
+### 2. It names the cause, not just the miss
 
-`tiktik.yaml` finds the target with `mkqnximage --getip` in `target.image_dir` (`~/qnx-images/qemu`), or set `target.host` to an IP.
+For every violation, [`host/tiktik/blame.py`](host/tiktik/blame.py) follows the chain: the waiting thread, the object it waited on, the holder, and the threads that ran while the holder could not. It then classifies the cause: unbounded priority inversion, server without priority inheritance, CPU starvation, bounded blocking or late wake-up. When the kernel's own clock thread held the CPU, it says so, instead of telling you to change an application priority.
 
-| | |
-|---|---|
-| QNX version | QNX SDP 8.0 |
-| Targets | QEMU x86_64 (`mkqnximage`), Raspberry Pi 4/5 (aarch64le) |
-| Toolchain | `qcc` from SDP 8.0 for target code; Python 3.11+ on the host |
+### 3. No silent passes
+
+- A selector that matches no thread or mark is an **error**, never a pass.
+- If the trace dropped events, a pass becomes **inconclusive** (exit code 2).
+- Durations from a virtual target are labelled **indicative**.
+- No language model is involved in any verdict.
+
+### 4. A coding agent can fix timing bugs on the target
+
+`tiktik mcp` exposes eight tools: run contracts on the target, list violations, get the blame chain and timeline, list threads, rebuild and redeploy. In a recorded session a coding agent was told only *"the demo misses its timing contracts, make them pass"*. With these tools and a file editor, and no shell, it found the semaphore, replaced it with the priority-inheriting mutex, rebuilt, redeployed and re-ran: **4 failing contracts to 5 passing in 13 turns and 36 s**. Worst brake latency went from **24.36 ms to 594 µs** ([`docs/agent-loop.md`](docs/agent-loop.md)).
+
+### 5. AI on a short leash
+
+The trace decides; a model only explains and drafts, and each answer passes a check it cannot talk its way past ([`host/tiktik/explain.py`](host/tiktik/explain.py), [`host/tiktik/draft.py`](host/tiktik/draft.py)):
+
+- `tiktik explain`: every duration, number and thread name in the answer must appear in the trace evidence, and every API it names must be on a list checked against the SDP 8.0 headers. Otherwise the model gets one retry, then you get the deterministic explanation.
+- `tiktik draft "<requirement>"`: the proposed contract must validate **and run** on a capture. A thread that is not in the capture is reported as missing, never swapped for another one.
+
+The API check exists because of the first live runs (Groq, `openai/gpt-oss-120b`): the model suggested `MutexCreate`, which QNX 8.0 does not have, and the number check let it through. Now an unknown API name is rejected like an invented number, with a regression test.
+
+---
 
 ## How it works
 
+<p align="center">
+  <img src="docs/img/pipeline.png" width="900" alt="Pipeline: on the QNX 8.0 target, the instrumented kernel procnto-smp-instr feeds tiktik-agent, which decodes with traceparser. Normalized events go over ssh to the host, where a Python model rebuilds thread states, contracts from tiktik.yaml are checked, and fixed rules assign blame. Outputs: terminal and HTML report for people, exit code, JUnit and JSON for CI, and an MCP server with 8 tools for coding agents." />
+</p>
+
+| Step | Where | What it does |
+| --- | --- | --- |
+| **Capture** | [`agent/`](agent/) (C, `qcc`) | Runs `tracelogger` with the instrumented kernel, decodes with traceparser, prints normalized NDJSON |
+| **Model** | [`host/tiktik/model.py`](host/tiktik/model.py) | Rebuilds every thread's state over time; pairs message send, receive and reply |
+| **Contracts** | [`host/tiktik/contracts.py`](host/tiktik/contracts.py) | `latency`, `period`, `max_blocked`, `no_priority_inversion`, `cpu_budget` |
+| **Blame** | [`host/tiktik/blame.py`](host/tiktik/blame.py) | Who waited, on what, who held it, who ran instead; classifies the cause |
+| **Report** | [`host/tiktik/templates/report.html`](host/tiktik/templates/report.html) | One self-contained HTML file, no network, works offline and as a CI artifact |
+
+---
+
+## Product walkthrough
+
+From a contract table to the thread that took the CPU. Screenshots of the HTML report for the real QNX 8.0 captures in `samples/qnx/`.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<strong>1. Contracts at a glance</strong><br/>
+<img src="docs/img/report-contracts.png" width="420" alt="Report header and contract table for sem-lock: verdict FAIL, 4 fail and 1 pass, each with a margin gauge against its limit" /><br/>
+<sub>Target, event count and dropped events up front. Each contract shows measured against limit, with a gauge: brake latency at 13× its limit, no-inversion at 124×.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+<strong>2. One finding per root cause</strong><br/>
+<img src="docs/img/report-finding.png" width="420" alt="Finding: unbounded priority inversion with the blame chain and timeline" /><br/>
+<sub>Four failing contracts, one cause. The chain reads left to right: who waited, on which semaphore, who held it, and who kept the holder off the CPU.</sub>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<strong>3. A different bug, a different answer</strong><br/>
+<img src="docs/img/report-starvation.png" width="420" alt="Finding: CPU starvation by higher priority. pedal_sensor/sample waited 33.90 ms while telemetry/compress at prio 50 ran 32.69 ms" /><br/>
+<sub>In the <code>hog</code> capture nothing is locked. The sensor was ready for 33.90 ms while telemetry ran at a higher priority, and the report says that instead of blaming a lock.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+<strong>4. The healthy run, and on a phone</strong><br/>
+<img src="docs/img/report-pass.png" width="420" alt="Report for the healthy capture: verdict PASS, all five contracts within their limits" /><br/>
+<img src="docs/img/report-phone.png" width="190" alt="The same report on a phone" /><br/>
+<sub>The healthy build passes all five contracts, with the margin left on each. On a phone the report reflows and the timeline scrolls sideways instead of shrinking.</sub>
+
+</td>
+</tr>
+</table>
+
+---
+
+## Built like a real tool, not a slide deck
+
+| Evidence | Where |
+| --- | --- |
+| Agent output equals QNX `traceprinter`: 16,445/16,445 and 6,811/6,811 events, 0 ns time error | [`docs/STATUS.md`](docs/STATUS.md), [`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py) |
+| `tiktik run --bug sem-lock` names the inversion in 3 of 3 runs on the target | [`docs/STATUS.md`](docs/STATUS.md) |
+| Healthy build: 9 of 10 soak runs pass all contracts; the 1 miss (2.33 ms, 2 of 770 samples) is labelled as the kernel clock holding the CPU | [`docs/STATUS.md`](docs/STATUS.md) |
+| 18 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
+| Ten places where the real target contradicted the first design, with the exact commands and output | [`docs/m0-findings.md`](docs/m0-findings.md) |
+| 80 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
+| A coding agent fixed the inversion on the target through MCP alone | [`docs/agent-loop.md`](docs/agent-loop.md) |
+| A step-by-step codelab in the QNX codelab format, every step run from a fresh clone | [`codelab/`](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) |
+
+### QNX 8.0 technology used
+
+| Technology | Where | Purpose |
+| --- | --- | --- |
+| Instrumented kernel, `tracelogger` | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `capture()` | Capture kernel events |
+| traceparser library | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `on_*()` | Decode thread, communication, kernel-call and user events |
+| User trace events (`trace_logf`) | [`agent/include/tiktik.h`](agent/include/tiktik.h) | Application marks for latency contracts |
+| Synchronous message passing | [`examples/brake-by-wire/src/`](examples/brake-by-wire/src/) | Sensor to controller path with priority inheritance |
+| Pulses and timers | [`pedal_sensor.c`](examples/brake-by-wire/src/pedal_sensor.c) | 5 ms periodic sampling |
+| `_NTO_CHF_FIXED_PRIORITY` | [`diag_logger.c`](examples/brake-by-wire/src/diag_logger.c) | Seeded bug: server without priority inheritance |
+| Mutex priority inheritance vs semaphore | [`common.h`](examples/brake-by-wire/src/common.h) | Seeded bug: semaphore used as a lock |
+| procfs `DCMD_PROC_MAPINFO` | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `maps_of()` | One identity for a semaphore shared across processes |
+| `ClockCycles()`, `SYSPAGE_ENTRY(qtime)` | [`examples/common/spin.h`](examples/common/spin.h) | CPU work without kernel calls, so the trace does not overflow |
+| `mkqnximage`, `qcc`, `traceprinter` | `tiktik doctor`, Makefiles, checker script | Build the target and the code; check the agent against QNX's decoder |
+
+### Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Target | QNX SDP 8.0, C (`qcc`), traceparser, QEMU x86_64 via `mkqnximage`. The Makefiles also build for Raspberry Pi (`aarch64le`); not yet run on hardware |
+| Host engine | Python 3.11+, Typer, Rich, Pydantic, PyYAML |
+| Outputs | Self-contained HTML, JUnit XML, JSON, exit codes for CI |
+| Agents | MCP server (`tiktik mcp`) for Claude Code or any MCP client |
+| Optional AI | Anthropic (`claude-opus-5-5`) or Groq (`openai/gpt-oss-120b`), strict JSON-schema output |
+
+---
+
+## Run it on a QNX 8.0 target
+
+You need QNX SDP 8.0 (free non-commercial licence through QNX Everywhere) and an Ubuntu 22.04 or 24.04 host with Python 3.11+. Tested on Ubuntu 24.04 in WSL2 with nested KVM.
+
+```sh
+sudo apt install qemu-system-x86 bridge-utils libvirt-clients libvirt-daemon-system
+sudo virsh net-start default
 ```
- HOST                                   TARGET (QNX 8.0)
- tiktik CLI ── ssh ──▶ tiktik-agent ──▶ TraceEvent / tracelogger ──▶ instrumented kernel
-     ▲                      │ traceparser callbacks
-     └──── NDJSON events ───┘
- model → contracts → blame chain → CLI / HTML / JUnit
+
+**1. Build and boot a QEMU target with root ssh** (`--ssh-ident` enables root login; the first `--run` asks for sudo to allow the bridge helper):
+
+```sh
+source ~/qnx800/qnxsdp-env.sh
+test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+mkdir -p ~/qnx-images/qemu && cd ~/qnx-images/qemu
+mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --hostname=tiktik-qemu
+mkqnximage --run=-h && mkqnximage --getip
 ```
 
-1. **Agent** (`agent/`, C): captures a kernel event trace on the target and prints a normalized event stream.
-2. **Model** (`host/tiktik/model.py`): rebuilds every thread's state over time and pairs message send, receive and reply.
-3. **Contracts** (`host/tiktik/contracts.py`): `latency`, `period`, `max_blocked`, `no_priority_inversion`, `cpu_budget`.
-4. **Blame** (`host/tiktik/blame.py`): for each violation, finds what the thread waited on, who held it, and who ran instead, then classifies the cause.
-5. **Outputs**: terminal summary, self-contained HTML report, JUnit XML, JSON.
+**2. Build, check and run** from the repo root:
 
-Rules the tool holds itself to:
+```sh
+python3 -m venv .venv && . .venv/bin/activate && pip install -e host
+make -C agent                      # add TARGET=aarch64le for Raspberry Pi
+make -C examples/brake-by-wire
+tiktik doctor                      # toolchain, ssh, root, tracelogger, agent
+tiktik run --bug sem-lock          # deploy, capture a kernel trace, check contracts
+tiktik run --bug none
+```
 
-- A selector that matches nothing is an **error**, never a silent pass.
-- If trace events were dropped, a pass becomes **inconclusive**.
-- Durations from a virtual target are labelled **indicative**.
-- Verdicts and causes come from trace events by fixed rules. No language model is involved in any verdict.
+`tiktik.yaml` finds the target with `mkqnximage --getip` in `target.image_dir`, or set `target.host` to an IP.
 
-## AI, on a short leash
-
-The trace decides; the model explains and drafts. Each AI feature is wrapped in a check the model cannot talk its way past, and each one falls back to deterministic output when there is no API key.
-
-| Command | What the model does | What Tiktik checks before you see it |
-|---|---|---|
-| `tiktik explain <capture>` | Rewrites the rule-based blame chain as *what happened, why, fix, how to verify* | Every duration, number and thread name in the answer must appear in the trace evidence. One retry with the problems listed, then the deterministic explanation. |
-| `tiktik draft "<requirement>" --capture <c>` | Turns an English requirement into a contract | Schema-valid, unique id, and it must **run** on the capture: a thread or mark that does not exist is rejected, never saved. Shows how the new contract fares on that capture. `--append` adds it to `tiktik.yaml`. |
-| `tiktik mcp` | A coding agent (Claude Code, any MCP client) runs contracts on the QNX target, reads blame chains and timelines, edits code, rebuilds, redeploys, reruns | Outputs are capped; paths stay inside the project; build and workload commands come from `tiktik.yaml`, never from the model. |
+**3. Optional: AI and MCP**
 
 ```sh
 pip install -e 'host[ai,mcp]'
-export ANTHROPIC_API_KEY=...          # model: claude-opus-5-5 by default (TIKTIK_LLM_MODEL)
+export GROQ_API_KEY=...            # or ANTHROPIC_API_KEY; with neither, output stays deterministic
 tiktik explain samples/qnx/sem-lock.ndjson.gz
-tiktik draft "the brake command must leave within 2 ms of every pedal sample" --capture samples/qnx/none.ndjson.gz
+tiktik draft "the pedal sensor must be sampled every 5 ms" --capture samples/qnx/none.ndjson.gz
 claude mcp add tiktik -- ./scripts/tiktik-mcp.sh   # then ask: "make the timing contracts pass"
 ```
 
-MCP tools: `tiktik_doctor`, `tiktik_run`, `tiktik_check`, `tiktik_list_violations`, `tiktik_get_blame`, `tiktik_get_timeline`, `tiktik_list_threads`, `tiktik_build_deploy`. See [docs/agent-loop.md](docs/agent-loop.md) for a recorded session in which a coding agent finds and fixes a priority inversion on the QNX target with nothing but these tools.
-
-## Evidence of QNX use
-
-| QNX 8.0 technology | Where | Purpose |
-|---|---|---|
-| Instrumented kernel, `tracelogger` | `agent/src/tiktik_agent.c` `capture()` | Capture kernel events |
-| traceparser library | `agent/src/tiktik_agent.c` `on_*()` callbacks | Decode thread, communication, kernel-call and user events |
-| User trace events (`trace_logf`) | `agent/include/tiktik.h` | Application marks for latency contracts |
-| Synchronous message passing | `examples/brake-by-wire/src/brake_ctrl.c`, `pedal_sensor.c` | Sensor → controller path with priority inheritance |
-| Pulses and timers | `examples/brake-by-wire/src/pedal_sensor.c` | 5 ms periodic sampling |
-| `_NTO_CHF_FIXED_PRIORITY` | `examples/brake-by-wire/src/diag_logger.c` | Seeded bug: server without priority inheritance |
-| Mutex priority inheritance vs semaphore | `examples/brake-by-wire/src/common.h` | Seeded bug: semaphore used as a lock |
-| procfs `DCMD_PROC_MAPINFO` on `/proc/<pid>/as` | `agent/src/tiktik_agent.c` `maps_of()`, `print_obj()` | One identity for a shared semaphore whose address differs per process |
-| `ClockCycles()`, `SYSPAGE_ENTRY(qtime)` | `examples/common/spin.h` | CPU work without kernel calls, so the trace does not overflow |
-| `mkqnximage`, `qcc`, host `traceprinter` | `tiktik doctor`, Makefiles, `scripts/check_agent_vs_traceprinter.py` | Build the target, build the code, check the agent against QNX's own decoder |
-
-Proof it runs on QNX 8.0:
-
-- `samples/qnx/`: real captures from a QNX 8.0.0 QEMU x86_64 target for all four demo scenarios, 0 events dropped; `tiktik check` on them reproduces the verdicts (`none` passes, the three bugs fail with their causes). `m0-block10` is the known-answer capture used to validate the agent; the demo contracts do not apply to it.
-- The agent's output equals `traceprinter`'s, record for record (16,445 of 16,445 events in a demo capture, 0 ns time difference).
-- [docs/m0-findings.md](docs/m0-findings.md) has the commands and raw output, including ten behaviours of the real target that the first draft got wrong and how each was fixed.
-
-## Repository layout
+### Repository layout
 
 ```
-agent/                 target-side C code (QNX 8.0)
-examples/brake-by-wire demo application with switchable timing bugs (QNX 8.0)
-host/                  Python analysis engine, CLI, tests
-examples/m0            known-answer test (priority inheritance) used to validate the agent
-samples/qnx/           real captures from a QNX 8.0 target
-samples/simulated/     simulated captures for trying the tool
-scripts/               agent-vs-traceprinter checker, bug seeder, MCP launcher
-schema/                JSON Schema for tiktik.yaml
-codelab/               step-by-step tutorial (QNX codelab format)
-docs/                  PRD, status, event format, agent-loop record
+agent/                  target-side C agent (QNX 8.0)
+examples/brake-by-wire  demo with switchable timing bugs (QNX 8.0)
+examples/m0             known-answer test used to validate the agent
+host/                   Python engine, CLI, MCP server, tests
+samples/qnx/            real captures from a QNX 8.0 target
+samples/simulated/      captures from Tiktik's scheduler model, labelled simulated
+codelab/                step-by-step tutorial in the QNX codelab format
+docs/                   PRD, status, event format, findings, agent-loop record
 ```
+
+---
+
+## Hackathon fit and what's next
+
+Tiktik is built on what makes QNX different: a microkernel whose instrumented build records every scheduling decision, message passing with priority inheritance, and mutexes that boost their holder. Tiktik turns those into a test a team can run in CI.
+
+**Next:**
+
+- Run on Raspberry Pi 4/5 hardware, where durations are no longer indicative.
+- A resource-manager contract type (`io_*` handler latency).
+- Follow a lock holder that migrates between CPUs. Today blame looks only at the CPU where the thread blocked or the holder ran.
+
+Known limits are listed in [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Licence
 

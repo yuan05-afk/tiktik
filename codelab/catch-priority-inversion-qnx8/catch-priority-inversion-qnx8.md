@@ -4,7 +4,7 @@ summary: Seed a real priority inversion into a small brake-by-wire app, see it i
 categories: Getting Started
 tags: intermediate
 platforms: QEMU, Ubuntu, Windows (WSL)
-published: 2026-12-14
+published: 2026-12-07
 status: published
 authors: yuan05-afk
 feedback_link: https://github.com/yuan05-afk/tiktik/issues
