@@ -1,9 +1,9 @@
 state     idle
 captures  1 done, 0 failed
-last      37394 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
+last      34846 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
 verdicts  (posted by the host after its last run)
-PASS  brake-latency     1.13 ms worst        limit 2.00 ms
-PASS  sensor-period     4.61 ms worst gap    limit 5.00 ms ± 1.00 ms
+PASS  brake-latency     1.02 ms worst        limit 2.00 ms
+PASS  sensor-period     5.38 ms worst gap    limit 5.00 ms ± 1.00 ms
 PASS  no-inversion      0 ns worst           limit 200 µs
-PASS  ctrl-blocked      913 µs worst         limit 1.00 ms
+PASS  ctrl-blocked      641 µs worst         limit 1.00 ms
 PASS  telemetry-budget  28 %                 limit 40 %

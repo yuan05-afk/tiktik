@@ -118,6 +118,8 @@ Output: terminal, a self-contained HTML report with the blame chain and a thread
 
 It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP server with eight tools (run contracts on the target, list violations, get the blame chain, get the timeline, rebuild and redeploy). In a recorded session, a coding agent was told only "the demo misses its timing contracts, make them pass". With no shell, only these tools and a file editor, it ran the contracts on the QNX target, read the blame chain, replaced the semaphore with the priority-inheriting mutex, rebuilt, redeployed and re-ran: 4 failing contracts to 5 passing in 13 turns and 36 seconds. Worst brake latency went from 24.36 ms to 594 µs.
 
+It works on code it did not write. `examples/qnx-services` puts contracts on QNX's own network stack, `io-sock`, while the stock `ping` runs, with nothing instrumented. Beside a busy loop at priority 10 every contract passes; with the loop at priority 30, Tiktik reports that `io-sock` waited 2.32 s for a CPU and names the priority-30 `sh` that held it.
+
 ## How we built it
 
 ```
@@ -129,7 +131,7 @@ It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP
 ```
 
 - **On-target agent (C, built with `qcc`)**: starts the kernel trace with `TraceEvent()` and filters it to the events Tiktik reads, decodes the `.kev` file with the QNX traceparser library, and prints a normalized event stream. It runs as a resource manager at `/dev/tiktik`, so a capture is `echo start 5000 > /dev/tiktik/ctl` and the result is `cat /dev/tiktik/events`. It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so one semaphore shared by three processes is one object even though its address differs in each. Its output matches QNX's own `traceprinter` record for record (19,371 of 19,371 events, 0 ns difference). Filtering is what keeps a busy system measurable: with a thread hammering a kernel call, plain `tracelogger` dropped 40 million events in 3 seconds; through `TraceEvent()` the same capture dropped none.
-- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 89 tests.
+- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 92 tests.
 - **Demo (C)**: a four-process brake-by-wire system using QNX message passing, pulses and timers, a process-shared mutex, and three seedable timing bugs.
 - **AI, on a short leash**: `tiktik explain` rewrites a blame chain in plain language and `tiktik draft` turns an English requirement into a contract. The model never decides a verdict. Every number and thread name in an explanation is checked against the trace, every API name against a list taken from the SDP 8.0 headers, and a drafted contract must validate and run on a real capture before it is shown. When no model is available, the deterministic output is used. Verified live with Groq (`openai/gpt-oss-120b`); Anthropic models are also supported.
 
@@ -158,6 +160,7 @@ The README's "QNX 8.0 technology used" table links each one to the file that use
 
 - End to end on a real QNX 8.0 target: deploy, trace, check, explain, and fix, all verified with captures committed to the repository.
 - A coding agent fixed a real priority inversion on the target using only Tiktik's tools.
+- Contracts on QNX's own network stack found CPU starvation of `io-sock`, and found two bugs in Tiktik on the way, both fixed.
 - A codelab that teaches priority inversion and QNX kernel tracing step by step, raw `traceprinter` output included.
 
 ## What we learned

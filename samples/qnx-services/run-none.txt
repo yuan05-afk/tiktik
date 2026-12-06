@@ -1,0 +1,14 @@
+deploy examples/qnx-services/target/ → /data/tiktik/services/
+deploy agent/build/x86_64/ → /data/tiktik/
+serve  /dev/tiktik (QNX resource manager, tiktik-agent serve)
+start  /data/tiktik/services/run.sh
+capture 5.00 s
+        via /dev/tiktik
+tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 46,375 events · 0 dropped
+
+ ✓ net-stack-cpu-wait   258 µs worst           limit 2.00 ms
+ ✓ net-stack-inversion  0 ns worst             limit 1.00 ms
+ ✓ ping-cpu-wait        154 µs worst           limit 5.00 ms
+
+3 pass · durations are indicative on a virtual target
+report: samples/qnx-services/none.html

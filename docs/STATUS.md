@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 (session 5: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -20,9 +20,10 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | `tiktik run --bug none` | 10-run soak (session 4): 9/10 pass all five contracts; 1 run missed brake-latency in 2 of 770 samples (2.33 ms) while the kernel's clock thread held the CPU for 393 µs (QEMU overhead). Earlier 5-run soak: 4/5 |
 | `tiktik run --bug fixed-prio` | 1/1: "server without priority inheritance" (status_srv stuck at prio 10) |
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
+| Real workload: QNX's network stack | `examples/qnx-services`: contracts on `io-sock` and stock `ping`; the load is stock `on -p` busy loops, no Tiktik code. 1 run each: `none` 3/3 pass (io-sock 258 µs worst CPU wait); `hog-low` (prio 10) 3/3 pass; `hog-high` (prio 30) fails net-stack-cpu-wait at 2.32 s and ping-cpu-wait at 2.32 s, "cpu starvation by higher priority", blame names `sh` (prio 30). 0 dropped in all three. `samples/qnx-services/`, m0-findings §7 |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
 | HTML report | Redesigned in session 5 (light "datasheet" layout, margin gauge per contract, numbered findings). Rendered from the real `sem-lock`, `hog` and `none` captures and checked in a headless browser at 1440×900, 1280×1000 and 390×844: no console errors, no sideways page scroll on mobile (the timeline scrolls inside its own box). Screenshots: `docs/img/report-*.png` |
-| Host engine | `cd host && pytest -q` → 89 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
+| Host engine | `cd host && pytest -q` → 92 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
 | Live AI (Groq, `openai/gpt-oss-120b`) | Session 5. `tiktik explain` on `sem-lock`, `fixed-prio` and `hog`: final run, all 4 root-cause groups got a model explanation that passed the guard. Earlier runs in the same session fell back honestly (one rate limit; one invented "30 ms"/prio 55). `tiktik draft`: "pedal sensor never blocked > 500 µs" became a valid `max_blocked` contract that fails on `sem-lock` (25.96 ms); "pedal sensor sampled every 5 ms" became a `period` with a stated 10% jitter; "gearbox controller every 10 ms" is rejected with exit 2 because no such thread exists. Key passed only through the environment; outputs in `~/m0work/live/` (not in the repo) |
 | Codelab PR | https://github.com/qnx/codelabs/pull/104 (open). Adds only the markdown; `generate-codelabs.js` 0 warnings, landing tests 41/41. Not rendered with `claat` locally (downloading the binary was blocked by the sandbox) |
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
@@ -61,7 +62,11 @@ Found in session 5 on the first live model runs (each fixed with a regression te
 
 20. The guard accepted `ChannelCreate(0, ...)` (one parameter in QNX 8.0) and the made-up constant `SYNC_MUTEX` in a live answer. Calls are now checked against `ARITY`, taken from the SDP 8.0 prototypes, and QNX-style constants must be known or quoted in the evidence. Tests in `tests/test_ai.py`.
 
-Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7 on the old path. First pass with `tracelogger`: `--bug sem-lock` 4 fail, brake-latency 24.68 ms, 36,607 events; `--bug none` 5/5, 715 µs; agent vs `traceprinter` 13,026/13,026. Current files are from the second pass, through `/dev/tiktik` and `TraceEvent()`: `sem-lock` 4 fail, brake-latency 25.50 ms worst, unbounded priority inversion, 37,176 events, 0 dropped; `none` 5/5 pass, brake-latency 1.13 ms, 37,394 events, 0 dropped (`status-after-none.txt` is `cat /dev/tiktik/status` after it); agent vs `traceprinter` on a filtered capture 19,371/19,371 (`check-traceevent-*`, gunzip first).
+21. `no_priority_inversion` counted every lower-priority thread that ran while a thread waited on a semaphore, even when nobody held it. QNX's `io-sock` workers wait on a semaphore for work, so the network-stack contract failed with 8.30 ms on an idle system and 2.05 s beside a priority-10 load. A wait now counts only when a lower-priority holder is identified (`blame.inversion_holder`): a mutex owner, a thread that took the semaphore, or a message server. The seeded sem-lock bug is still caught (26.70 ms). Regression tests in `tests/test_model_contracts.py`.
+
+22. With busy loops at priority 30, `tracelogger` (started at the default priority 10) could not save buffers and the kernel dropped 1,023 events: the run was INCONCLUSIVE instead of showing the starvation. The agent now spawns it at priority 63 (`TIKTIK_LOGGER_PRIO` overrides, clamped to the scheduler's range); the same load then dropped 0. Measured on the target (m0-findings §7); no host-side test, the fix is in the C agent.
+
+Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7 on the old path. First pass with `tracelogger`: `--bug sem-lock` 4 fail, brake-latency 24.68 ms, 36,607 events; `--bug none` 5/5, 715 µs; agent vs `traceprinter` 13,026/13,026. Second pass through `/dev/tiktik` and `TraceEvent()`: sem-lock 25.50 ms, 37,176 events; none 1.13 ms, 37,394 events; agent vs `traceprinter` on a filtered capture 19,371/19,371 (`check-traceevent-*`, gunzip first). Current files are from the third pass, with the logger at priority 63: `sem-lock` 4 fail, brake-latency 28.48 ms worst, unbounded priority inversion, 36,285 events, 0 dropped; `none` 5/5 pass, brake-latency 1.02 ms, 34,846 events, 0 dropped (`status-after-none.txt` is `cat /dev/tiktik/status` after it).
 
 ## Known gaps
 
@@ -75,6 +80,8 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 - `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
 - `tiktik-agent parse` on an old `.kev` whose processes have exited shows shared objects as addresses again.
 - The kernel's trace filter state is global. After a Tiktik capture it stays at Tiktik's filters until the next program sets its own (plain `tracelogger` does).
+- The trace logger runs at priority 63. While it writes a full buffer it preempts application threads below 63; that time is in the trace like any other thread's. Set `TIKTIK_LOGGER_PRIO` to change it.
+- `no_priority_inversion` needs to see the call that started the wait (within 1 ms) to find a holder. If it is missing, the wait is not counted as inversion; `max_blocked` still measures it.
 - The resource manager decodes a capture inside its single dispatch thread, so `status` does not answer for the second or two that takes.
 - `TraceEvent()` filtering was measured on the QEMU target only. A workload whose own events (user marks, messages, sync calls, thread switches) exceed the buffers can still drop; that makes the run INCONCLUSIVE, never a pass.
 - Not started: host-side traceprinter fallback parser, Raspberry Pi run (no hardware).
@@ -93,7 +100,7 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
-1. Video (you, with ElevenLabs and the avp-video-playbook skill): agent loop as the centrepiece, under 2:59, captions. The target VM was stopped at the end of session 5 (the host ran low on memory); boot it again with `mkqnximage --run=-h` before recording.
+1. Video (you, with ElevenLabs and the avp-video-playbook skill): agent loop as the centrepiece, under 2:59, captions. Boot the target first (`cd ~/qnx-images/qemu && mkqnximage --run=-h`, or the raw `qemu-system-x86_64` line if `--run` exits at once).
 2. Paste `docs/devpost.md` into the Devpost form; add the video link (the codelab link is filled in).
 3. Watch qnx/codelabs#104 for review comments.
-4. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.
+4. If time remains: Raspberry Pi run (no hardware so far).

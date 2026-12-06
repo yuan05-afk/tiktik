@@ -4,17 +4,17 @@ serve  /dev/tiktik (QNX resource manager, tiktik-agent serve)
 start  /data/tiktik/demo/run.sh
 capture 5.00 s
         via /dev/tiktik
-tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 37,176 events · 0 dropped
+tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 36,285 events · 0 dropped
 
- ✗ brake-latency     25.50 ms worst         limit 2.00 ms   (23 of 881 samples)
- ✗ sensor-period     30.05 ms worst gap     limit 5.00 ms ± 1.00 ms   (22 of 790 samples)
- ✗ no-inversion      24.69 ms worst         limit 200 µs   (23 of 903 samples)
- ✗ ctrl-blocked      25.10 ms worst         limit 1.00 ms   (23 of 903 samples)
- ✓ telemetry-budget  28 %                   limit 40 %
+ ✗ brake-latency     28.48 ms worst         limit 2.00 ms   (22 of 846 samples)
+ ✗ sensor-period     35.15 ms worst gap     limit 5.00 ms ± 1.00 ms   (26 of 741 samples)
+ ✗ no-inversion      26.70 ms worst         limit 200 µs   (22 of 868 samples)
+ ✗ ctrl-blocked      27.97 ms worst         limit 1.00 ms   (22 of 868 samples)
+ ✓ telemetry-budget  29 %                   limit 40 %
 
 ✗ brake-latency — unbounded priority inversion
-  brake_ctrl/ctrl_loop (prio 45) waited 25.10 ms on a semaphore held by diag_logger/main (prio 10). 
-While it waited, telemetry/compress (prio 20) ran for 24.42 ms and kept the holder off the CPU. A 
+  brake_ctrl/ctrl_loop (prio 45) waited 27.52 ms on a semaphore held by diag_logger/main (prio 10). 
+While it waited, telemetry/compress (prio 20) ran for 25.82 ms and kept the holder off the CPU. A 
 semaphore has no owner, so the kernel could not boost the holder's priority. Likely fix: Guard this 
 data with a mutex instead of a semaphore. QNX mutexes use priority inheritance by default; a 
 semaphore has no owner to boost.

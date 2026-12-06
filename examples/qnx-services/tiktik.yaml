@@ -1,0 +1,48 @@
+# Timing contracts on code Tiktik did not write: QNX 8.0's own network stack (io-sock)
+# and the stock ping utility. Run from the repository root:
+#
+#   tiktik run -c examples/qnx-services/tiktik.yaml --bug none       # ping only
+#   tiktik run -c examples/qnx-services/tiktik.yaml --bug hog-low    # busy loops at prio 10
+#   tiktik run -c examples/qnx-services/tiktik.yaml --bug hog-high   # busy loops at prio 30
+#
+# The load is in target/run.sh: stock ping, on and sh. Nothing is instrumented, so every
+# contract here selects threads and kernel states, not trace_logf marks.
+version: 1
+
+target:
+  name: qemu
+  host: auto
+  image_dir: ~/qnx-images/qemu
+  user: root
+  virtual: true
+
+deploy:
+  - {from: examples/qnx-services/target/, to: /data/tiktik/services/}
+  - {from: agent/build/x86_64/, to: /data/tiktik/}
+
+workload:
+  start: /data/tiktik/services/run.sh
+  stop: /data/tiktik/services/stop.sh
+  warmup: 500ms
+  duration: 5s
+
+contracts:
+  - id: net-stack-cpu-wait
+    description: The network stack never waits more than 2 ms for a CPU
+    type: max_blocked
+    thread: "io-sock/*"
+    states: [READY]
+    max: 2ms
+
+  - id: net-stack-inversion
+    description: The network stack is never held up behind a lower priority for more than 1 ms
+    type: no_priority_inversion
+    thread: "io-sock/*"
+    max: 1ms
+
+  - id: ping-cpu-wait
+    description: ping never waits more than 5 ms for a CPU
+    type: max_blocked
+    thread: "ping/*"
+    states: [READY]
+    max: 5ms

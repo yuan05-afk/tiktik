@@ -1,0 +1,20 @@
+deploy examples/qnx-services/target/ → /data/tiktik/services/
+deploy agent/build/x86_64/ → /data/tiktik/
+serve  /dev/tiktik (QNX resource manager, tiktik-agent serve)
+start  /data/tiktik/services/run.sh
+capture 5.00 s
+        via /dev/tiktik
+tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 38,591 events · 0 dropped
+
+ ✗ net-stack-cpu-wait   2.32 s worst           limit 2.00 ms   (2 of 475 samples)
+ ✓ net-stack-inversion  0 ns worst             limit 1.00 ms
+ ✗ ping-cpu-wait        2.32 s worst           limit 5.00 ms   (1 of 1967 samples)
+
+✗ net-stack-cpu-wait — cpu starvation by higher priority
+  io-sock/clock (0) (prio 21) waited 2.32 s for the CPU while it was ready to run. sh/tid1 (prio 30) ran for 
+2.28 s at an equal or higher priority and kept the CPU. Likely fix: Review the priority and scheduling policy 
+of the interfering thread; it outranks the waiting thread.
+  Same root cause: ping-cpu-wait
+
+1 pass, 2 fail · durations are indicative on a virtual target
+report: samples/qnx-services/hog-high.html

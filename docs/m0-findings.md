@@ -289,3 +289,65 @@ Setup: one thread calling `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` in a loop (a 
 - `/dev/shmem` does not implement `rename()` (ENOSYS), so the events file is written in place. That is safe because decoding runs in the single dispatch thread.
 - Three back-to-back captures: 3 done, 0 failed, 0 dropped.
 - `tiktik run` restarts the server after each deploy and captures through it (`via /dev/tiktik` in the log). `sem-lock`: 4 fail, brake-latency 25.50 ms, 37,176 events, 0 dropped. `none`: 5/5 pass, 569 µs. After the run, `cat /dev/tiktik/status` on the target shows the host's five verdicts.
+
+## 7. Contracts on QNX's own network stack (2026-12-07, same target)
+
+Goal: run Tiktik on code it did not write. `examples/qnx-services/tiktik.yaml` puts three contracts on `io-sock` (QNX 8.0's network stack, 11 threads at priority 21) and on the stock `ping`. `target/run.sh` starts `ping -i 0.01 -c 700 192.168.122.1` and, for `hog-low`/`hog-high`, one bounded busy loop per CPU with `on -p <prio> -C <cpu> sh -c '...'` (600,000 shell iterations, about 1.9 s; measured 319 ms per 100,000). Nothing is instrumented, so the contracts select threads and kernel states only.
+
+```
+$ ssh root@<target> "pidin -p io-sock -F '%a %b %N %p %J %e'" | head -5
+     pid tid name               prio STATE             ppid
+  163853   1 io-sock             21r SIGWAITINFO          1
+  163853   2 io-sock             21r SIGWAITINFO          1
+  163853   3 io-sock             21r SEM                  1
+  163853   4 io-sock             21r SEM                  1
+```
+
+First pass (agent as of commit 4b0a7fb):
+
+```
+$ tiktik run -c examples/qnx-services/tiktik.yaml --bug none
+... 46,527 events · 0 dropped
+ ✓ net-stack-cpu-wait   72 µs worst            limit 2.00 ms
+ ✗ net-stack-inversion  8.30 ms worst          limit 1.00 ms   (25 of 313 samples)
+ ✓ ping-cpu-wait        153 µs worst           limit 5.00 ms
+$ ... --bug hog-low
+... 51,377 events · 0 dropped
+ ✗ net-stack-inversion  2.05 s worst           limit 1.00 ms   (49 of 314 samples)
+$ ... --bug hog-high
+... 39,608 events · 1023 dropped
+ ✗ net-stack-cpu-wait   2.07 s worst           limit 2.00 ms   (4 of 500 samples)
+ ✗ net-stack-inversion  7.23 ms worst          limit 1.00 ms   (24 of 191 samples)
+ ✗ ping-cpu-wait        1.99 s worst           limit 5.00 ms   (1 of 2194 samples)
+```
+
+Two findings, both Tiktik bugs (STATUS bugs 21 and 22):
+
+1. **Idle workers are not inverted.** The inversion verdicts blamed `io-sock/softirq_0` "waiting 5.00 s on a semaphore held by an unidentified thread". The `io-sock` workers sit in `SEM` waiting for work; no thread took that semaphore, so no thread holds it, and lower-priority threads running meanwhile delay nothing. Fix: a wait counts toward `no_priority_inversion` only when blame finds a lower-priority holder (`blame.inversion_holder`): a mutex owner, a thread that took the semaphore before the wait, or a message server. The seeded demo bug, where `diag_logger` takes the semaphore first, is still caught (sem-lock: 26.70 ms).
+2. **The logger must outrank the load.** `tracelogger` was spawned at the default priority 10. With both CPUs held by priority-30 loops it could not save buffers, the kernel dropped 1,023 events, and the inversion contract went INCONCLUSIVE. Fix: `trace_begin()` spawns it with `posix_spawnattr_setschedparam()` + `POSIX_SPAWN_SETSCHEDPARAM` (both in SDP 8.0 `spawn.h`) at priority 63, clamped to `sched_get_priority_min/max(SCHED_RR)`; `TIKTIK_LOGGER_PRIO` overrides.
+
+Second pass, after both fixes (files in `samples/qnx-services/`):
+
+```
+$ tiktik run -c examples/qnx-services/tiktik.yaml --bug none
+... 46,375 events · 0 dropped
+ ✓ net-stack-cpu-wait   258 µs worst           limit 2.00 ms
+ ✓ net-stack-inversion  0 ns worst             limit 1.00 ms
+ ✓ ping-cpu-wait        154 µs worst           limit 5.00 ms
+$ ... --bug hog-low
+... 51,164 events · 0 dropped
+ ✓ net-stack-cpu-wait   157 µs worst           limit 2.00 ms
+ ✓ net-stack-inversion  0 ns worst             limit 1.00 ms
+ ✓ ping-cpu-wait        4.04 ms worst          limit 5.00 ms
+$ ... --bug hog-high
+... 38,591 events · 0 dropped
+ ✗ net-stack-cpu-wait   2.32 s worst           limit 2.00 ms   (2 of 475 samples)
+ ✓ net-stack-inversion  0 ns worst             limit 1.00 ms
+ ✗ ping-cpu-wait        2.32 s worst           limit 5.00 ms   (1 of 1967 samples)
+✗ net-stack-cpu-wait — cpu starvation by higher priority
+  io-sock/clock (0) (prio 21) waited 2.32 s for the CPU while it was ready to run. sh/tid1 (prio 30) ran for
+2.28 s at an equal or higher priority and kept the CPU.
+  Same root cause: ping-cpu-wait
+```
+
+The demo was re-run with the new agent: `sem-lock` 4 fail (brake-latency 28.48 ms, unbounded priority inversion), `none` 5/5 (1.02 ms), 0 dropped in both. One run per scenario; the priority-30 loops also starve `sshd`, which is why they end by themselves instead of being stopped by `stop.sh`.

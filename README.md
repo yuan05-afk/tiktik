@@ -5,7 +5,7 @@
 [![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-1C1B18)](https://www.qnx.com/developers/docs/8.0/)
 [![C](https://img.shields.io/badge/Agent-C_·_qcc-555555?logo=c&logoColor=white)](agent/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](host/)
-[![Tests](https://img.shields.io/badge/host_tests-89_passing-2E6A4C)](host/tests/)
+[![Tests](https://img.shields.io/badge/host_tests-92_passing-2E6A4C)](host/tests/)
 [![MCP](https://img.shields.io/badge/MCP-8_tools-C4461C)](docs/agent-loop.md)
 [![QNX Global Hackathon](https://img.shields.io/badge/QNX_Global_Hackathon-2026-1C1B18)](https://qnx.devpost.com/)
 [![Licence: Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-596069)](LICENSE)
@@ -90,12 +90,12 @@ On the target the agent is also a QNX resource manager, `/dev/tiktik` ([`agent/s
 # cat /dev/tiktik/status
 state     idle
 captures  1 done, 0 failed
-last      37394 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
+last      34846 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
 verdicts  (posted by the host after its last run)
-PASS  brake-latency     1.13 ms worst        limit 2.00 ms
-PASS  sensor-period     4.61 ms worst gap    limit 5.00 ms ± 1.00 ms
+PASS  brake-latency     1.02 ms worst        limit 2.00 ms
+PASS  sensor-period     5.38 ms worst gap    limit 5.00 ms ± 1.00 ms
 PASS  no-inversion      0 ns worst           limit 200 µs
-PASS  ctrl-blocked      913 µs worst         limit 1.00 ms
+PASS  ctrl-blocked      641 µs worst         limit 1.00 ms
 PASS  telemetry-budget  28 %                 limit 40 %
 ```
 
@@ -124,6 +124,18 @@ The trace decides; a model only explains and drafts, and each answer passes a ch
 - `tiktik draft "<requirement>"`: the proposed contract must validate **and run** on a capture. A thread that is not in the capture is reported as missing, never swapped for another one.
 
 The API check exists because of the first live runs (Groq, `openai/gpt-oss-120b`): the model suggested `MutexCreate`, which QNX 8.0 does not have, and the number check let it through. Now an unknown API name is rejected like an invented number, with a regression test.
+
+### 6. It runs on code it did not write
+
+[`examples/qnx-services/`](examples/qnx-services/tiktik.yaml) puts contracts on QNX 8.0's own network stack, `io-sock`, while the stock `ping` sends 100 packets a second. Nothing in the workload is Tiktik code and nothing is instrumented: the contracts select threads (`io-sock/*`) and kernel states (`READY`), not marks. The load is stock `on -p <prio>` busy loops, one per CPU:
+
+| `--bug` | Load | Result on the target (0 events dropped in each) |
+| --- | --- | --- |
+| `none` | `ping` only | 3/3 pass; `io-sock` waited at most 258 µs for a CPU |
+| `hog-low` | busy loops at priority 10, below `io-sock`'s 21 | 3/3 pass; `io-sock` 157 µs, `ping` 4.04 ms worst |
+| `hog-high` | busy loops at priority 30, above `io-sock` | 2 fail: `io-sock` waited **2.32 s** for a CPU, and blame names `sh` at priority 30 |
+
+Running it found two bugs in Tiktik, both fixed with tests. `io-sock`'s idle workers wait on a semaphore for work, and Tiktik counted that as priority inversion (a false 2.05 s); a wait now counts only when a lower-priority thread holds what it needs. And under the priority-30 load the trace logger itself was starved and 1,023 events were dropped, so the agent now starts it at priority 63. Captures and reports: [`samples/qnx-services/`](samples/qnx-services/).
 
 ---
 
@@ -193,9 +205,10 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 | `tiktik run --bug sem-lock` names the inversion in 3 of 3 runs on the target | [`docs/STATUS.md`](docs/STATUS.md) |
 | Healthy build: 9 of 10 soak runs pass all contracts; the 1 miss (2.33 ms, 2 of 770 samples) is labelled as the kernel clock holding the CPU | [`docs/STATUS.md`](docs/STATUS.md) |
 | Under a kernel-call storm: 0 events dropped with `TraceEvent()` filtering, 40 million with plain `tracelogger` | [`docs/m0-findings.md`](docs/m0-findings.md) §6 |
-| 20 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
+| On QNX's own network stack, with no Tiktik code in the load: passes beside a priority-10 load, and names the priority-30 `sh` that kept `io-sock` off the CPU for 2.32 s | [`examples/qnx-services/`](examples/qnx-services/tiktik.yaml), [`docs/m0-findings.md`](docs/m0-findings.md) §7 |
+| 22 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
 | Ten places where the real target contradicted the first design, with the exact commands and output | [`docs/m0-findings.md`](docs/m0-findings.md) |
-| 89 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
+| 92 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
 | A coding agent fixed the inversion on the target through MCP alone | [`docs/agent-loop.md`](docs/agent-loop.md) |
 | A step-by-step codelab in the QNX codelab format, every step run from a fresh clone | [`codelab/`](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) |
 
@@ -275,8 +288,10 @@ claude mcp add tiktik -- ./scripts/tiktik-mcp.sh   # then ask: "make the timing 
 agent/                  target-side C agent (QNX 8.0)
 examples/brake-by-wire  demo with switchable timing bugs (QNX 8.0)
 examples/m0             known-answer test used to validate the agent
+examples/qnx-services   contracts on QNX's own network stack (io-sock), no Tiktik code in the load
 host/                   Python engine, CLI, MCP server, tests
 samples/qnx/            real captures from a QNX 8.0 target
+samples/qnx-services/   captures, JSON and reports from the io-sock runs
 samples/simulated/      captures from Tiktik's scheduler model, labelled simulated
 codelab/                step-by-step tutorial in the QNX codelab format
 docs/                   PRD, status, event format, findings, agent-loop record
