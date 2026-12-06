@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Source for docs/img/pipeline.png. Render at 1280 px wide, 2x, and crop to .sheet. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+:root{--frame:#1c1b18;--paper:#f3eee4;--paper-2:#e9e2d4;--rule:#d6ccba;--rule-strong:#b9ad97;--ink:#23211d;--ink-2:#4a463e;--dim:#7a7264;--accent:#c4461c;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","JetBrains Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--frame)}
+body{margin:0;padding:28px 80px;font:15px/1.5 var(--sans);color:var(--ink)}
+.sheet{position:relative;padding:36px 40px 34px;border-radius:14px;background:var(--paper) repeating-linear-gradient(135deg,rgba(35,33,29,.022) 0 1px,transparent 1px 8px)}
+.label{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.zones{display:grid;grid-template-columns:2fr 3fr;gap:0}
+.zone{padding:0 22px 0 0}
+.zone + .zone{padding:0 0 0 22px;border-left:1px dashed var(--rule-strong)}
+.zone > .label{margin-bottom:14px}
+.row{display:flex;align-items:stretch}
+.box{flex:1;padding:12px 14px;border:1px solid var(--rule-strong);background:rgba(255,255,255,.5)}
+.box b{display:block;font:600 14px var(--mono);margin:3px 0 4px}
+.box p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.45}
+.box.key{border-color:var(--ink)}
+.box.key .label{color:var(--accent)}
+.ar{display:flex;align-items:center;padding:0 9px;font:15px var(--mono);color:var(--ink-2)}
+.wire{margin:14px 0 0;display:flex;align-items:center;gap:10px;font:12.5px var(--mono);color:var(--ink-2)}
+.wire::before,.wire::after{content:"";flex:1;height:1px;background:var(--rule-strong)}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid var(--ink)}
+.out b{display:block;font:600 13.5px var(--mono);margin:3px 0 2px}
+.out p{margin:0;font-size:13px;color:var(--ink-2)}
+.out .label{color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="zones">
+    <div class="zone">
+      <div class="label">On the target · QNX 8.0</div>
+      <div class="row">
+        <div class="box"><div class="label">Kernel</div><b>procnto-smp-instr</b><p>Instrumented kernel emits thread, sync and message events, plus <code>trace_logf</code> marks</p></div>
+        <div class="ar">→</div>
+        <div class="box"><div class="label">Agent · C · qcc</div><b>tiktik-agent</b><p>Drives <code>tracelogger</code>, decodes with traceparser, resolves shared objects via procfs</p></div>
+      </div>
+    </div>
+    <div class="zone">
+      <div class="label">On the host · Python</div>
+      <div class="row">
+        <div class="box"><div class="label">Model</div><b>thread states</b><p>Every thread's state over time; send, receive and reply paired</p></div>
+        <div class="ar">→</div>
+        <div class="box"><div class="label">Contracts</div><b>tiktik.yaml</b><p>latency, period, max_blocked, no_priority_inversion, cpu_budget</p></div>
+        <div class="ar">→</div>
+        <div class="box key"><div class="label">Blame</div><b>fixed rules</b><p>What it waited on, who held it, who ran instead</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="wire">normalized NDJSON events over ssh · identical to QNX traceprinter, record for record</div>
+  <div class="outs">
+    <div class="out"><div class="label">For people</div><b>terminal · HTML report</b><p>Pass or fail per contract, one finding per root cause, a timeline of the threads involved</p></div>
+    <div class="out"><div class="label">For CI</div><b>exit code · JUnit · JSON</b><p>0 pass, 1 fail, 2 error or inconclusive. Dropped events never pass</p></div>
+    <div class="out"><div class="label">For coding agents</div><b>MCP server · 8 tools</b><p>Run, inspect, rebuild and redeploy on the target. A model explains; it never decides a verdict</p></div>
+  </div>
+</div>
+</body>
+</html>
