@@ -33,6 +33,9 @@ HINTS = {
     ("cpu_starvation_by_higher_priority", None): [
         "Review the priority and scheduling policy of the interfering thread; it outranks the waiting thread.",
     ],
+    ("cpu_starvation_by_higher_priority", "KERNEL"): [
+        "The kernel's own clock or interrupt work held the CPU; no application priority can change that. On a virtual target this is usually emulation overhead; confirm on hardware, where it points at interrupt load or a slow interrupt handler.",
+    ],
     ("late_wakeup", None): [
         "The timer or pulse that starts the cycle was delivered late. On a virtual target this is usually emulation noise; confirm on hardware, where it points at timer setup or interrupt latency.",
     ],
@@ -133,9 +136,15 @@ def blame(model: Model, victim: Key, t0: int, t1: int, late_ns: Optional[int] = 
             evidence.append(_ev(first.start, f"{d['thread']} (prio {d['prio']}) starts running"))
     evidence.sort(key=lambda e: e["t_ns"])
 
+    # procnto (pid 1) runs the clock and interrupt threads at prio 254/255. When they are most of
+    # what outranked the victim, no application priority is to blame.
+    kernel_ns = sum(d["ran_ns"] for d in interference if d["prio"] >= vprio and _is_kernel(model, d["_key"]))
+    by_kernel = cls == "cpu_starvation_by_higher_priority" and kernel_ns * 2 >= higher > 0
+
     confidences = [c["confidence"] for c in chain] or ["high"]
     confidence = "low" if "low" in confidences else "medium" if "medium" in confidences else "high"
-    hints = HINTS.get((cls, last_state)) or HINTS.get((cls, None)) or HINTS[("unknown", None)]
+    hints = (HINTS[(cls, "KERNEL")] if by_kernel else
+             HINTS.get((cls, last_state)) or HINTS.get((cls, None)) or HINTS[("unknown", None)])
 
     return {
         "victim": {"thread": vinfo.name, "prio": vprio},
@@ -147,10 +156,15 @@ def blame(model: Model, victim: Key, t0: int, t1: int, late_ns: Optional[int] = 
         "interference_keys": [list(d["_key"]) for d in interference[:5]],
         "member_keys": [list(k) for k in members],
         "classification": cls,
+        "by_kernel": by_kernel,
         "confidence": confidence,
         "hints": hints,
         "evidence": evidence[:12],
     }
+
+
+def _is_kernel(model: Model, key: Key) -> bool:
+    return key[0] == 1 or model.threads[key].pname.startswith("procnto")
 
 
 def _late_wakeup(model: Model, victim: Key, t0: int, t1: int, late_ns: int, blocked: int) -> dict:
@@ -289,6 +303,9 @@ def explain(b: dict) -> str:
     elif cls == "bounded_blocking":
         parts.append(f"The holder itself was running for {fmt_ns(b['holder_ran_ns'])} of that time: "
                      "a long critical section, not an inversion.")
+    elif cls == "cpu_starvation_by_higher_priority" and top and b.get("by_kernel"):
+        parts.append(f"{top['thread']} (prio {top['prio']}), a thread of the kernel itself, ran for "
+                     f"{fmt_ns(top['ran_ns'])} and kept the CPU.")
     elif cls == "cpu_starvation_by_higher_priority" and top:
         parts.append(f"{top['thread']} (prio {top['prio']}) ran for {fmt_ns(top['ran_ns'])} "
                      "at an equal or higher priority and kept the CPU.")

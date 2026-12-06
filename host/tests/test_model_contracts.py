@@ -214,14 +214,16 @@ def test_idle_on_another_cpu_does_not_hide_an_inversion():
     assert b["chain"][0]["holder"] == "bg/lo" and b["interference"][0]["thread"] == "tel/compress"
 
 
-def _late_cycle(blocked_state, blocked_us):
+def _late_cycle(blocked_state, blocked_us, by=(20, 1, 40)):
     """Activations at 0, 5, 10.8, 15.8 ms. In the late cycle the thread spends `blocked_us`
-    in `blocked_state` right after waking at 5 ms, then waits for its next activation."""
-    recs = _base() + [ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(100_000, "THREAD", "THRECEIVE", 10, 1, 30)]
+    in `blocked_state` right after waking at 5 ms, then waits for its next activation.
+    When it is READY, thread `by` = (pid, tid, prio) has the CPU."""
+    recs = _base() + [thr(1, 3, "procnto-smp-instr", "clock_cpu_0", 254),
+                      ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(100_000, "THREAD", "THRECEIVE", 10, 1, 30)]
     t = 5 * MS
     recs += [ev(t, "THREAD", "THRUNNING", 10, 1, 30), ev(t + 50_000, "THREAD", blocked_state, 10, 1, 30)]
     if blocked_state == "THREADY":
-        recs.append(ev(t + 50_000, "THREAD", "THRUNNING", 20, 1, 40))
+        recs.append(ev(t + 50_000, "THREAD", "THRUNNING", *by))
     end = t + 50_000 + blocked_us * 1000
     recs += [ev(end, "THREAD", "THRUNNING", 10, 1, 30), ev(end + 50_000, "THREAD", "THRECEIVE", 10, 1, 30)]
     for t in (10_800_000, 15_800_000):
@@ -247,6 +249,19 @@ def test_long_starvation_inside_a_late_cycle_is_still_starvation():
     b = r.violations[0].blame
     assert b["classification"] == "cpu_starvation_by_higher_priority"
     assert b["interference"][0]["thread"] == "bg/lo"
+    assert not b["by_kernel"] and "Review the priority" in b["hints"][0]
+
+
+def test_starvation_by_the_kernel_clock_does_not_blame_an_application_priority():
+    """Regression (soak run, QEMU): brake_ctrl missed by 330 us while procnto's clock_cpu_0
+    (prio 254) held the CPU, and the hint said to review that thread's priority."""
+    r = _one(_late_cycle("THREADY", 2000, by=(1, 3, 254)), PER)
+    b = r.violations[0].blame
+    assert b["classification"] == "cpu_starvation_by_higher_priority" and b["by_kernel"]
+    assert b["interference"][0]["thread"] == "procnto-smp-instr/clock_cpu_0"
+    text = r.violations[0].explanation
+    assert "a thread of the kernel itself" in text and "Review the priority" not in text
+    assert "virtual target" in b["hints"][0]
 
 
 def test_thread_table_uses_the_priority_a_thread_ran_at():

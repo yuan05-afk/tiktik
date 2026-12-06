@@ -15,11 +15,11 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | Shared sync object identity | Agent resolves shared-memory addresses with `DCMD_PROC_MAPINFO`; one semaphore shows as one `shm:` object in every process |
 | `tiktik doctor` | All 7 checks pass against the target |
 | `tiktik run --bug sem-lock` | 3/3 runs: "unbounded priority inversion", brake_ctrl waited 25–41 ms on diag_logger's semaphore while telemetry ran |
-| `tiktik run --bug none` | 4/5 back-to-back runs pass all five contracts; 1 run failed sensor-period on timer jitter (see gaps) |
+| `tiktik run --bug none` | 10-run soak (session 4): 9/10 pass all five contracts; 1 run missed brake-latency in 2 of 770 samples (2.33 ms) while the kernel's clock thread held the CPU for 393 µs (QEMU overhead). Earlier 5-run soak: 4/5 |
 | `tiktik run --bug fixed-prio` | 1/1: "server without priority inheritance" (status_srv stuck at prio 10) |
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
-| Host engine | `cd host && pytest -q` → 69 pass (44 original, regression tests for every bug below, AI and MCP tests). `make -C agent test` passes |
+| Host engine | `cd host && pytest -q` → 70 pass (44 original, regression tests for every bug below, AI and MCP tests). `make -C agent test` passes |
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
 | Agent loop | A coding agent (headless, MCP tools plus Read/Edit/Grep/Glob, no shell) took the seeded sem-lock build from 4 failing contracts to 5 passing in 13 turns, 36 s, on the target. Full record: `docs/agent-loop.md` |
 | Codelab | `codelab/catch-priority-inversion-qnx8/` (QNX codelab format). Every command and output re-run from a fresh clone of the public repo on the target, including the raw `tracelogger`/`traceprinter` step |
@@ -44,10 +44,11 @@ Found in session 4 (each fixed with a regression test):
 12. The grounding check for model explanations rejected correct answers ending a sentence with a thread name (`diag_logger/main.`).
 13. MCP tool errors reached the agent as "Error executing tool" with no reason.
 14. The CLI printed `pip install -e 'host'` for `host[ai]`: rich read `[ai]` as markup. All dynamic text is escaped now.
+15. When the kernel's own clock thread (procnto, prio 254) starved a thread, the hint said to review that thread's priority. Starvation by the kernel now says so and points at emulation overhead or interrupt load.
 
 ## Known gaps
 
-- **Timer jitter on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing. The demo's sensor-period jitter is 1 ms (500 µs on hardware), and 1 in 5 `none` runs still failed it. Before recording: quiet host, 10-run soak.
+- **Timing noise on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing, and the kernel clock tick occasionally takes ~0.4 ms. The demo's sensor-period jitter is 1 ms (500 µs on hardware). About 1 in 10 healthy runs still misses one contract by a few hundred µs; Tiktik labels these honestly (late wake-up, kernel held the CPU). For the video: record a few green runs and pick one; do not edit outputs.
 - **`explain` and `draft` have not been run against a live model.** No API key on the dev machine; both are tested with a scripted model (grounding check, retry, fallback, validation, append). Needs one live run before the video.
 - The agent-loop record used a clone on the Windows disk because Claude Code on Windows refuses edits under `\\wsl.localhost` (two earlier runs diagnosed correctly but could not edit). Documented in `docs/agent-loop.md`.
 - `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
@@ -70,9 +71,8 @@ Found in session 4 (each fixed with a regression test):
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
 1. One live run of `tiktik explain` and `tiktik draft` with an API key; record the output.
-2. 10-run `none` soak on a quiet host.
-3. Video (PRD §13): agent loop as the centrepiece, under 2:59, captions, no brand names.
-4. Open the codelab PR to `qnx/codelabs` (your go-ahead) and put its URL on the form.
-5. Devpost write-up (PRD §12.1).
-6. HTML report check in a browser; README screenshot.
-7. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.
+2. Video (PRD §13): agent loop as the centrepiece, under 2:59, captions, no brand names.
+3. Open the codelab PR to `qnx/codelabs` (your go-ahead) and put its URL on the form.
+4. Devpost write-up (PRD §12.1).
+5. HTML report check in a browser; README screenshot.
+6. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.
