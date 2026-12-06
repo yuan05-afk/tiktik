@@ -8,6 +8,10 @@ target:
   user: root                       # kernel tracing needs root
   virtual: true                    # durations measured on QEMU are indicative only
 
+build:                             # fixed host commands for tiktik_build_deploy (MCP)
+  - make -C agent
+  - make -C examples/brake-by-wire
+
 deploy:
   - {from: examples/brake-by-wire/build/x86_64/, to: /data/tiktik/demo/}
   - {from: agent/build/x86_64/, to: /data/tiktik/}

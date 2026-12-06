@@ -388,6 +388,14 @@
         "agent_path": "/data/tiktik/tiktik-agent"
       }
     },
+    "build": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Build",
+      "type": "array"
+    },
     "deploy": {
       "default": [],
       "items": {
