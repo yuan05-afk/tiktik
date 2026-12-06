@@ -66,6 +66,7 @@ class Message:
     server: Optional[Key] = None
     t_recv: Optional[int] = None
     t_reply: Optional[int] = None
+    rcvid: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ class Model:
                 m.marks.append(Mark(t, str(args.get("name", "")), key))
             elif cls_ == "COMM":
                 if name == "SND_MESSAGE":
-                    msg = Message(key, args.get("to_pid"), t)
+                    msg = Message(key, args.get("to_pid"), t, rcvid=args.get("rcvid"))
                     pending[key] = msg
                     m.messages.append(msg)
                 elif name == "REC_MESSAGE":
@@ -228,6 +229,13 @@ class Model:
 
 
 def _match_recv(pending: dict[Key, Message], server: Key, args: dict) -> Optional[Message]:
+    # On QNX the kernel's REC_MESSAGE names the receiver, not the sender; the rcvid it
+    # shares with SND_MESSAGE is what identifies the message.
+    rcvid = args.get("rcvid")
+    if rcvid is not None:
+        same = [m for m in pending.values() if m.server is None and m.rcvid == rcvid]
+        if same:
+            return min(same, key=lambda m: m.t_send)
     pid, tid = args.get("from_pid"), args.get("from_tid")
     if pid is not None and tid is not None:
         msg = pending.get((pid, tid))

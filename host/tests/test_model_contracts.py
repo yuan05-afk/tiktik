@@ -158,3 +158,19 @@ def test_names_from_proc_and_partial_thr_records():
             ev(MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
     m = Model.build(recs)
     assert m.name((10, 1)) == "app/hi" and m.name((10, 2)) == "app/tid2"
+
+
+def test_receive_pairs_with_send_by_rcvid():
+    """Regression (M0, real QNX 8.0 trace): REC_MESSAGE carries the receiving server's own
+    pid, not the sender's, so the agent emits only rcvid. The host must pair the receive
+    with the send that has the same rcvid, not with the oldest pending send."""
+    server = (30, 1)
+    recs = _base() + [thr(30, 1, "srv", "main", 20),
+                      ev(0, "COMM", "SND_MESSAGE", 20, 1, rcvid=9, to_pid=30),
+                      ev(1 * MS, "COMM", "SND_MESSAGE", 10, 1, rcvid=7, to_pid=30),
+                      ev(2 * MS, "COMM", "REC_MESSAGE", *server, rcvid=7),
+                      ev(3 * MS, "COMM", "REPLY_MESSAGE", *server, to_tid=1, to_pid=10),
+                      ev(4 * MS, "COMM", "REC_MESSAGE", *server, rcvid=9)]
+    msgs = {m.client: m for m in Model.build(recs).messages}
+    assert (msgs[A].server, msgs[A].t_recv, msgs[A].t_reply) == (server, 2 * MS, 3 * MS)
+    assert (msgs[B].server, msgs[B].t_recv) == (server, 4 * MS)

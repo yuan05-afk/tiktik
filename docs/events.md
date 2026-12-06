@@ -19,7 +19,7 @@ The agent prints one JSON object per line (NDJSON). The host accepts `.ndjson` a
 | `THREAD` | `THRUNNING`, `THREADY`, `THMUTEX`, `THSEM`, `THCONDVAR`, `THSEND`, `THREPLY`, `THRECEIVE`, `THNANOSLEEP`, … | `prio` at top level when known | Thread-state events |
 | `SYNC` | `MUTEX_LOCK`, `MUTEX_UNLOCK`, `SEM_WAIT`, `SEM_POST` | `obj`: sync object address | Entry of the matching kernel call |
 | `COMM` | `SND_MESSAGE` | `to_pid`, optional `rcvid` | Message send |
-| `COMM` | `REC_MESSAGE` | `from_pid`, optional `from_tid`, `rcvid` | Message receive (emitted by the server thread) |
+| `COMM` | `REC_MESSAGE` | `rcvid`, optional `from_pid`, `from_tid` | Message receive (emitted by the server thread). The QNX agent sends only `rcvid`; the host pairs it with the `SND_MESSAGE` that has the same `rcvid` |
 | `COMM` | `REPLY_MESSAGE` | `to_pid`, optional `to_tid` | Reply (emitted by the server thread) |
 | `USER` | `MARK` | `name` | `TIKTIK_MARK()` → `trace_logf()` |
 
@@ -41,7 +41,7 @@ Source: QNX SDP 8.0 SAT User's Guide, appendix "Current Trace Events and Data". 
 | `thr` | `_NTO_TRACE_PROCESS` / `_NTO_TRACE_PROCTHREAD_NAME` | pid, tid, name | same | `d[0]` pid, `d[1]` tid, name from `d[2]` | pending |
 | `THREAD` / `TH*` | `_NTO_TRACE_THREAD` / `_NTO_TRACE_TH*` (one per state) | pid, tid | pid, tid, priority, policy | `d[0]` pid, `d[1]` tid, `d[2]` prio when present | pending |
 | `COMM` / `SND_MESSAGE` | `_NTO_TRACE_COMM` / `_NTO_TRACE_COMM_SMSG` | rcvid, pid | same | `d[0]` rcvid, `d[1]` → `to_pid` (direction open) | pending |
-| `COMM` / `REC_MESSAGE` | `_NTO_TRACE_COMM` / `_NTO_TRACE_COMM_RMSG` | rcvid, pid | same | `d[0]` rcvid, `d[1]` → `from_pid` (direction open) | pending |
+| `COMM` / `REC_MESSAGE` | `_NTO_TRACE_COMM` / `_NTO_TRACE_COMM_RMSG` | rcvid, pid | same | `d[0]` rcvid only. `d[1]` is the receiver's own pid, not the sender's, so it is not used | pending |
 | `COMM` / `REPLY_MESSAGE` | `_NTO_TRACE_COMM` / `_NTO_TRACE_COMM_REPLY` | tid, pid | same | `d[0]` → `to_tid`, `d[1]` → `to_pid` | pending |
 | `SYNC` / `MUTEX_LOCK` | `_NTO_TRACE_KERCALLENTER` / `__KER_SYNC_MUTEX_LOCK` | sync_p, owner | sync_p, count, owner | `d[0]` → `obj` | pending |
 | `SYNC` / `MUTEX_UNLOCK` | `_NTO_TRACE_KERCALLENTER` / `__KER_SYNC_MUTEX_UNLOCK` | sync_p, owner | sync_p, count, owner | `d[0]` → `obj` | pending |
