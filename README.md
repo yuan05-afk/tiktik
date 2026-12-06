@@ -23,9 +23,11 @@ Output from a real QNX 8.0 target (`samples/qnx/sem-lock.ndjson.gz`):
   Likely fix: Guard this data with a mutex instead of a semaphore.
 ```
 
-*Tiktik* is Tagalog for "detective", and it sounds like a clock.
+*Tiktik* is Tagalog for "spy", and it sounds like a clock.
 
-> **Project status: runs on QNX 8.0.** The agent, the demo and `tiktik run` work end to end on a QNX SDP 8.0 QEMU x86_64 target, and the agent's output matches QNX's own `traceprinter` record for record. The AI features, MCP server and resource manager are not built yet. See [docs/STATUS.md](docs/STATUS.md) for exactly what is and is not verified.
+> **Project status: runs on QNX 8.0.** The agent, the demo, `tiktik run` and the MCP server work end to end on a QNX SDP 8.0 QEMU x86_64 target, and the agent's output matches QNX's own `traceprinter` record for record. A coding agent has fixed the demo's priority inversion on the target through the MCP tools ([docs/agent-loop.md](docs/agent-loop.md)). Not yet verified: `explain` and `draft` against a live model (tested with a scripted model only), Raspberry Pi hardware. See [docs/STATUS.md](docs/STATUS.md) for exactly what is and is not verified.
+>
+> **New to priority inversion or QNX tracing?** The codelab [Catch a priority inversion on QNX 8.0](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) walks through it step by step, raw `tracelogger` output included.
 
 ## Try it in 60 seconds (no QNX install needed)
 
@@ -145,9 +147,10 @@ host/                  Python analysis engine, CLI, tests
 examples/m0            known-answer test (priority inheritance) used to validate the agent
 samples/qnx/           real captures from a QNX 8.0 target
 samples/simulated/     simulated captures for trying the tool
-scripts/               agent-vs-traceprinter checker
+scripts/               agent-vs-traceprinter checker, bug seeder, MCP launcher
 schema/                JSON Schema for tiktik.yaml
-docs/                  PRD, status, event format
+codelab/               step-by-step tutorial (QNX codelab format)
+docs/                  PRD, status, event format, agent-loop record
 ```
 
 ## Licence

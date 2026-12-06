@@ -1,6 +1,8 @@
 # Status
 
-Last updated: 2026-12-06 (session 3: Milestone 0 finished on a real QNX 8.0 target). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-06 (session 4: public repo, late-wakeup blame, AI layer, MCP server, recorded agent loop, codelab). Keep this file honest; it is the handover between sessions.
+
+Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
 ## Verified on a QNX 8.0 target
 
@@ -17,7 +19,11 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | `tiktik run --bug fixed-prio` | 1/1: "server without priority inheritance" (status_srv stuck at prio 10) |
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
-| Host engine | `cd host && pytest -q` → 50 pass (44 original + 6 regression tests from bugs found on the target). `make -C agent test` passes |
+| Host engine | `cd host && pytest -q` → 69 pass (44 original, regression tests for every bug below, AI and MCP tests). `make -C agent test` passes |
+| MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
+| Agent loop | A coding agent (headless, MCP tools plus Read/Edit/Grep/Glob, no shell) took the seeded sem-lock build from 4 failing contracts to 5 passing in 13 turns, 36 s, on the target. Full record: `docs/agent-loop.md` |
+| Codelab | `codelab/catch-priority-inversion-qnx8/` (QNX codelab format). Every command and output re-run from a fresh clone of the public repo on the target, including the raw `tracelogger`/`traceprinter` step |
+| Late-wakeup blame | A period miss where the thread was barely blocked is labelled `late_wakeup` (timer delivered late) instead of being pinned on a short wait. Regression tests |
 
 ## Bugs the target exposed (all fixed, each with a regression test or a measurement)
 
@@ -32,17 +38,25 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 9. Deploying right after a run failed (`dest open ... Failure`); deploy now uploads to a staging directory and renames.
 10. Spin calibration over 0.3 ms missed the clock-tick cost (~20 % under nested virtualization).
 
+Found in session 4 (each fixed with a regression test):
+
+11. The thread table showed priority 0 for threads whose name event carried no priority (seen by the agent-loop run: `telemetry/compress` "prio 0"). It now uses the priority the thread mostly ran at.
+12. The grounding check for model explanations rejected correct answers ending a sentence with a thread name (`diag_logger/main.`).
+13. MCP tool errors reached the agent as "Error executing tool" with no reason.
+14. The CLI printed `pip install -e 'host'` for `host[ai]`: rich read `[ai]` as markup. All dynamic text is escaped now.
+
 ## Known gaps
 
 - **Timer jitter on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing. The demo's sensor-period jitter is 1 ms (500 µs on hardware), and 1 in 5 `none` runs still failed it. Before recording: quiet host, 10-run soak.
-- **Blame for period misses is weak**: a late timer pulse (sensor waiting in RECEIVE) gets attributed to the longest normal wait in the window ("bounded blocking"). Same weak label for hog's small brake-latency miss. Needs a `late_activation` rule in `blame.py`.
+- **`explain` and `draft` have not been run against a live model.** No API key on the dev machine; both are tested with a scripted model (grounding check, retry, fallback, validation, append). Needs one live run before the video.
+- The agent-loop record used a clone on the Windows disk because Claude Code on Windows refuses edits under `\\wsl.localhost` (two earlier runs diagnosed correctly but could not edit). Documented in `docs/agent-loop.md`.
 - `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
 - `tiktik-agent parse` on an old `.kev` whose processes have exited shows shared objects as addresses again.
 - Agent drives `tracelogger` through `system()`; no `TraceEvent()` filtering yet, so a workload with many kernel calls could still drop events (dropped events make a pass INCONCLUSIVE, so this cannot cause a false pass).
-- Not started (M1–M4): resource manager (`/dev/tiktik`), AI `explain`/`draft`, MCP server, codelab, host-side traceprinter fallback parser.
+- Not started: resource manager (`/dev/tiktik`), host-side traceprinter fallback parser, Raspberry Pi run.
 - The QNX Software Center command-line client failed to log in with correct credentials; the GUI worked (m0-findings §3). Ask in Discord if CLI installs are needed.
 - `pip install` setuptools deprecation warnings (licence table, templates package); harmless.
-- No public GitHub repo yet; required for submission.
+- Codelab not yet submitted to `qnx/codelabs` (needs your go-ahead; the bonus prize needs its URL on the form). Its `authors:` field holds the GitHub handle; change it if you want your name there.
 
 ## Where things are
 
@@ -53,11 +67,12 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 
 ## Next steps
 
-Milestone 0 is done (step 7 passes on the target). The plan is behind the PRD dates; submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
+Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
-1. Create the public GitHub repo (new repo, Apache-2.0 visible in About) and push. Needs your go-ahead.
-2. `late_activation` blame rule for period misses (M3 quality).
-3. Report polish with real captures; README screenshots from `samples/qnx`.
-4. 10-run soak on a quiet host; then record the video (M6).
-5. Codelab "Catch your first priority inversion on QNX 8.0" (bonus prize) using the real block10 and demo captures.
-6. If time remains: `/dev/tiktik` resource manager or MCP server (cut order in PRD §10).
+1. One live run of `tiktik explain` and `tiktik draft` with an API key; record the output.
+2. 10-run `none` soak on a quiet host.
+3. Video (PRD §13): agent loop as the centrepiece, under 2:59, captions, no brand names.
+4. Open the codelab PR to `qnx/codelabs` (your go-ahead) and put its URL on the form.
+5. Devpost write-up (PRD §12.1).
+6. HTML report check in a browser; README screenshot.
+7. If time remains: `/dev/tiktik` resource manager, Raspberry Pi run.
