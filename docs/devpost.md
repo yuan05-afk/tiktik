@@ -2,6 +2,88 @@
 
 Paste section by section into the Devpost form. Every number below comes from a run recorded in this repository (`docs/agent-loop.md`, `docs/m0-findings.md`, `samples/qnx/`). Fill in the video link marked TODO before submitting.
 
+## Form fields, in the order Devpost asks
+
+### Step 1 · Project overview
+
+- **Project name** (43 of 60): `Tiktik: unit tests for deadlines on QNX 8.0`
+- **Elevator pitch** (188 of 200): `Unit tests for deadlines on QNX 8.0. Write a timing contract, run it on a real QNX target, and get pass or fail plus the chain of threads that made you late. A coding agent can fix it too.`
+- **Thumbnail** (3:2): `docs/img/devpost/01-finding.png`
+
+### Step 2 · Project details
+
+- **About the project:** paste everything from `## Inspiration` down to the end of `## Try it in 60 seconds` below (stop before `## Links`).
+- **Built with** (25 tags): `qnx`, `qnx-sdp-8.0`, `qnx-everywhere`, `qnx-neutrino`, `qcc`, `qemu`, `mkqnximage`, `tracelogger`, `traceparser`, `c`, `python`, `typer`, `rich`, `pydantic`, `pyyaml`, `javascript`, `html`, `svg`, `junit`, `model-context-protocol`, `claude-code`, `groq`, `ssh`, `wsl`, `ubuntu`
+- **Try it out links:**
+  - https://github.com/yuan05-afk/tiktik
+  - https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md
+- **Image gallery** (3:2, in this order): `docs/img/devpost/01-finding.png`, `02-contracts.png`, `03-starvation.png`, `04-pass.png`, `05-pipeline.png`
+- **Demo video URL:** TODO (YouTube, public)
+
+### Step 3 · Additional info (for judges, not public)
+
+- **Submitter type:** Individual
+- **Country of residence:** Philippines
+- **Organization:** leave empty
+- **New or existing:** New. **Explanation:** `N/A`
+- **Category:** Developer Tooling & Host Tools
+- **Repository URL:** https://github.com/yuan05-afk/tiktik
+- **Upstream project URL / Pull request URL:** leave empty (Ports category only)
+- **Codelab link:** https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md (always readable; also submitted upstream as https://github.com/qnx/codelabs/pull/104. If it is merged before Dec 15, switch to its page on qnx.github.io/codelabs)
+- **Use QNX again:** Very likely
+- **New skills:** Significantly
+- **Checkboxes:** tick all three if they are true for you (18+, eligible country, not an employee or agent of BlackBerry/QNX or Devpost)
+
+**Build and run instructions** (paste):
+
+```
+QNX version: QNX SDP 8.0 (target reports QNX 8.0.0), installed with a free non-commercial QNX Everywhere licence.
+Target: QEMU x86_64 image built with mkqnximage (tested with 2 CPUs and KVM inside WSL2, Ubuntu 24.04). The Makefiles also build for aarch64le (Raspberry Pi 4/5); not yet run on hardware.
+Toolchain: qcc from SDP 8.0 for the on-target agent and the demo (C); Python 3.11+ on the host.
+
+Try it without QNX (real captures from the target are in samples/qnx/):
+  pip install -e host
+  tiktik check samples/qnx/sem-lock.ndjson.gz --report report.html
+
+Run it on a QNX 8.0 target:
+  source ~/qnx800/qnxsdp-env.sh
+  mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --hostname=tiktik-qemu
+  mkqnximage --run=-h
+  python3 -m venv .venv && . .venv/bin/activate && pip install -e host
+  make -C agent && make -C examples/brake-by-wire
+  tiktik doctor
+  tiktik run --bug sem-lock     # fails: unbounded priority inversion, with the blame chain
+  tiktik run --bug none         # passes
+Full steps (libvirt network, ssh key): README, section "Run it on a QNX 8.0 target".
+```
+
+**How the project meets the main technology requirement** (paste):
+
+```
+Tiktik is a host-based tool for QNX 8.0 with an on-target agent; it runs against a real QNX 8.0 target.
+
+- QNX SDP 8.0 through QNX Everywhere: the SDK, toolchain and target image everything is built with.
+- qcc: builds the on-target agent and the demo with -Wall -Wextra -Werror (agent/Makefile, examples/brake-by-wire/Makefile).
+- mkqnximage: builds and boots the QEMU x86_64 target; `tiktik doctor` checks it.
+- Instrumented kernel (procnto-smp-instr) and tracelogger: the agent captures kernel events on the target (agent/src/tiktik_agent.c, capture()).
+- traceparser library: the agent decodes the .kev file through traceparser callbacks (agent/src/tiktik_agent.c, on_*() functions). Its output equals QNX's own traceprinter record for record: 16,445 of 16,445 events, 0 ns difference (scripts/check_agent_vs_traceprinter.py).
+- trace_logf user events: the application marks that latency contracts measure (agent/include/tiktik.h).
+- Neutrino message passing (MsgSend/MsgReceive/MsgReply), pulses and timers: the brake-by-wire demo (examples/brake-by-wire/src/brake_ctrl.c, pedal_sensor.c, diag_logger.c).
+- Priority inheritance: the seeded bugs are QNX-specific: a channel created with _NTO_CHF_FIXED_PRIORITY (diag_logger.c) and a semaphore used where a priority-inheriting mutex belongs (common.h). Tiktik's blame rules (host/tiktik/blame.py) reason about exactly these mechanisms.
+- procfs DCMD_PROC_MAPINFO on /proc/<pid>/as: one identity for a semaphore shared by several processes (agent/src/tiktik_agent.c, maps_of()).
+- ClockCycles() and SYSPAGE_ENTRY(qtime): CPU work without kernel calls, so the trace does not overflow (examples/common/spin.h).
+
+Evidence: real captures from the QNX 8.0 target in samples/qnx/; commands and raw output in docs/m0-findings.md; verified results in docs/STATUS.md; the README section "QNX 8.0 technology used" maps each item to its file. In the video: TODO (timestamps of the QEMU console and the run on the target).
+```
+
+**Which AI tools have you leveraged** (paste):
+
+```
+Claude Code (Anthropic Claude models) as my pair programmer for the host engine, the agent, tests, docs and reviews, and as the AI coding agent in the recorded demo, where it fixes the priority inversion through Tiktik's MCP tools (docs/agent-loop.md).
+Groq (openai/gpt-oss-120b) as the live model behind `tiktik explain` and `tiktik draft`; Anthropic models are also supported. Every model answer is checked against the trace before it is shown, and no verdict comes from a model.
+ElevenLabs for the video narration.
+```
+
 ---
 
 ## Tiktik: unit tests for deadlines on QNX 8.0
