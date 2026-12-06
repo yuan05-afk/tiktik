@@ -6,11 +6,10 @@
  *     tiktik-agent parse <file.kev>            (an existing tracelogger capture)
  *     tiktik-agent info
  *
- * STATUS: NOT YET COMPILED. Checked against the QNX SDP 8.0 online
- * documentation (C Library Reference, SAT User's Guide appendix "Current Trace
- * Events and Data"); see docs/m0-findings.md section 4. Lines still tagged
- * VERIFY depend on facts the documentation leaves open and must be checked
- * against the headers under $QNX_TARGET and `traceprinter` output.
+ * STATUS: built with qcc from SDP 8.0 (-Wall -Wextra -Werror) and run on a QNX 8.0
+ * QEMU x86_64 target. On the M0 capture every record it prints matches QNX's own
+ * traceprinter (pid, tid, priority, sync object, rcvid, mark name, time to the ns):
+ * scripts/check_agent_vs_traceprinter.py, evidence in docs/m0-findings.md section 5.
  *
  * Design notes
  *  - The instrumented kernel does the tracing; `tracelogger` saves the buffers;
@@ -183,7 +182,8 @@ static int on_sync(struct traceparser_state *st, void *data, unsigned header, un
     if (len < (r->k64 ? 2u : 1u)) {
         return 0;
     }
-    obj = r->k64 ? (((uint64_t)ev[1] << 32) | ev[0]) : ev[0]; /* VERIFY: low word first */
+    /* Low word first: matches traceprinter's 64-bit sync_p on a QNX 8.0 target. */
+    obj = r->k64 ? (((uint64_t)ev[1] << 32) | ev[0]) : ev[0];
     if (!head_current(c, header, time, "SYNC", r->name)) {
         return 0;
     }
@@ -204,7 +204,9 @@ static int on_user(struct traceparser_state *st, void *data, unsigned header, un
         return 0;
     }
     fputs(",\"a\":{\"name\":", stdout);
-    json_str((const char *)ev, len * sizeof(unsigned)); /* VERIFY: string payload location */
+    /* The string starts at word 0 and is NUL-terminated only if it does not fill the last
+     * word (an 8-character mark has no terminator), so the copy is bounded by len. */
+    json_str((const char *)ev, len * sizeof(unsigned));
     puts("}}");
     return 0;
 }
@@ -308,7 +310,7 @@ static void print_meta(void)
     struct utsname u;
     uname(&u);
     printf("{\"k\":\"meta\",\"os\":\"%s\",\"release\":\"%s\",\"machine\":\"%s\",\"cpus\":%u,\"cps\":%" PRIu64 "}\n",
-           u.sysname, u.release, u.machine, (unsigned)_syspage_ptr->num_cpu, /* VERIFY: num_cpu field */
+           u.sysname, u.release, u.machine, (unsigned)_syspage_ptr->num_cpu,
            (uint64_t)SYSPAGE_ENTRY(qtime)->cycles_per_sec);
 }
 
@@ -347,7 +349,6 @@ static int parse_file(const char *path)
 static int capture(unsigned ms)
 {
     char cmd[160];
-    unsigned secs = (ms + 999) / 1000;
     int rc;
 
     if (geteuid() != 0) {
@@ -355,9 +356,10 @@ static int capture(unsigned ms)
         return 2;
     }
     /* Wide mode gives the argument detail (priority, sync object) the engine needs.
-     * VERIFY: -s is time-based, but the default iterations limit (-n 32 buffers of ~16 KB)
-     * may end a busy capture early; compare the last event time with the requested duration. */
-    snprintf(cmd, sizeof cmd, "tracelogger -w -s %u -f %s >/dev/null 2>&1", secs, KEV_PATH);
+     * -s takes fractions of a second. Checked on target: the default iterations limit
+     * (-n 32) does not end a timed capture early (175 buffers, full 4.0 s). */
+    snprintf(cmd, sizeof cmd, "tracelogger -w -s %u.%03u -f %s >/dev/null 2>&1", ms / 1000, ms % 1000,
+             KEV_PATH);
     if (system(cmd) != 0) {
         fprintf(stderr, "tiktik-agent: tracelogger failed (is another trace running?)\n");
         return 2;

@@ -4,7 +4,7 @@ version: 1
 target:
   name: qemu
   host: auto                       # ask `mkqnximage --getip` in image_dir, or put an IP here
-  image_dir: ~/qnx800/images/qemu/qemu
+  image_dir: ~/qnx-images/qemu
   user: root                       # kernel tracing needs root
   virtual: true                    # durations measured on QEMU are indicative only
 

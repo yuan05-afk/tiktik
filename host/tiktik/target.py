@@ -55,9 +55,10 @@ class Target:
 
     def push(self, src: str, dst: str) -> None:
         self.ssh(f"mkdir -p {shlex.quote(dst)}")
+        sources = [str(p) for p in sorted(Path(src).glob("*"))] or [src]
         try:
-            subprocess.run(["scp", "-r", *_SSH_OPTS, *[str(p) for p in sorted(Path(src).glob('*'))] or [src],
-                            f"{self.dest}:{dst}"], capture_output=True, text=True, timeout=120, check=True)
+            subprocess.run(["scp", "-r", *_SSH_OPTS, *sources, f"{self.dest}:{dst}"],
+                           capture_output=True, text=True, timeout=120, check=True)
         except subprocess.SubprocessError as exc:
             raise TargetError(f"scp {src} -> {dst} failed: {exc}") from exc
 
