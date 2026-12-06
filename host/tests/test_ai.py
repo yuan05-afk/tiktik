@@ -172,3 +172,28 @@ def test_an_invented_qnx_api_is_rejected():
     ok = ("Use pthread_mutexattr_setprotocol with PTHREAD_PRIO_INHERIT, or raise it with "
           "pthread_setschedprio; a server channel can drop _NTO_CHF_FIXED_PRIORITY. MsgReply ends the wait.")
     assert check_grounded(ok, {}, set()) == []
+
+
+def test_a_call_with_the_wrong_argument_count_is_rejected():
+    # Live run (session 5): an accepted answer wrote "ChannelCreate(0, ...)" (it takes one
+    # argument) and the made-up constant "SYNC_MUTEX". Both pass the name check alone.
+    got = check_grounded("Create it with ChannelCreate(0, ...) and lock with SYNC_MUTEX.", {}, set())
+    assert got == ["\x27SYNC_MUTEX\x27 is not a QNX 8.0 API Tiktik knows",
+                   "ChannelCreate takes 1 argument in QNX 8.0, not 2"]
+    assert check_grounded("Call pthread_mutex_lock(&m, 1).", {}, set()) == [
+        "pthread_mutex_lock takes 1 argument in QNX 8.0, not 2"]
+    assert check_grounded("Call pthread_setschedprio(t).", {}, set()) == [
+        "pthread_setschedprio takes 2 arguments in QNX 8.0, not 1"]
+
+
+def test_correct_calls_and_shorthand_are_accepted():
+    ok = ("ChannelCreate(0); pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT); "
+          "MsgSend(coid, ...); pthread_mutex_lock() and sem_wait(...); "
+          "pthread_setschedprio(pthread_self(), prio); trace_logf(code, \"%s\", name, 3); "
+          "clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL); sched_yield().")
+    assert check_grounded(ok, {}, set()) == []
+
+
+def test_a_constant_quoted_in_the_evidence_is_not_an_invented_api():
+    facts = {"holder_state": "SYNC_SEM_WAIT"}
+    assert check_grounded("The holder sat in SYNC_SEM_WAIT.", facts, set()) == []

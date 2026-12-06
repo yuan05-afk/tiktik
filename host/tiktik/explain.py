@@ -25,16 +25,73 @@ pthread_mutexattr_init pthread_mutexattr_setprotocol pthread_mutexattr_setprioce
 pthread_mutex_lock pthread_mutex_unlock pthread_setschedprio pthread_setschedparam pthread_getschedparam
 pthread_attr_setschedparam pthread_attr_setschedpolicy pthread_attr_setinheritsched pthread_cond_wait
 pthread_cond_signal sched_setparam sched_setscheduler sched_getparam sched_get_priority_max
-sched_get_priority_min sched_yield sem_init sem_open sem_wait sem_post clock_nanosleep timer_create
+pthread_self sched_get_priority_min sched_yield sem_init sem_open sem_wait sem_post clock_nanosleep timer_create
 timer_settime SchedSet SchedGet ChannelCreate ConnectAttach MsgSend MsgSendv MsgReceive MsgReceivev MsgReply
 MsgError MsgSendPulse InterruptAttach InterruptAttachEvent InterruptWait ThreadCtl SyncTypeCreate
 SyncMutexLock SyncMutexUnlock SyncCondvarWait trace_logf name_attach name_open
 PTHREAD_PRIO_INHERIT PTHREAD_PRIO_PROTECT PTHREAD_PRIO_NONE SCHED_FIFO SCHED_RR SCHED_OTHER SCHED_SPORADIC
 _NTO_CHF_FIXED_PRIORITY _NTO_CHF_PRIVATE _NTO_CHF_DISCONNECT _NTO_CHF_UNBLOCK
+PTHREAD_PROCESS_SHARED PTHREAD_MUTEX_RECURSIVE PTHREAD_EXPLICIT_SCHED PTHREAD_INHERIT_SCHED
+CLOCK_MONOTONIC CLOCK_REALTIME TIMER_ABSTIME SIGEV_PULSE _NTO_SIDE_CHANNEL _NTO_TCTL_IO _NTO_TCTL_RUNMASK
 """.split())
 _API = re.compile(r"(?<![\w])((?:pthread|sched|sem|timer|clock|name|trace)_[a-z_]+"
                   r"|(?:Msg|Channel|Connect|Sched|Sync|Thread|Interrupt|Mutex|Pulse|Semaphore)[A-Z]\w*"
-                  r"|(?:PTHREAD_PRIO|SCHED)_[A-Z]+|_NTO_[A-Z_]+)(?![\w])")
+                  r"|(?:PTHREAD|SCHED|SYNC|CLOCK|SIGEV|TIMER)_[A-Z_]*[A-Z]|_NTO_[A-Z_]*[A-Z])(?![\w])")
+
+# Parameter counts from the `extern` prototypes in the SDP 8.0 headers: (count, variadic).
+# A call written with arguments must match; "f(...)" alone means "arguments omitted".
+ARITY = {
+    "ChannelCreate": (1, False), "ConnectAttach": (5, False), "InterruptAttach": (5, False),
+    "InterruptAttachEvent": (3, False), "InterruptWait": (2, False), "MsgError": (2, False),
+    "MsgReceive": (4, False), "MsgReceivev": (4, False), "MsgReply": (4, False), "MsgSend": (5, False),
+    "MsgSendPulse": (4, False), "MsgSendv": (5, False), "SchedGet": (3, False), "SchedSet": (4, False),
+    "SyncCondvarWait": (2, False), "SyncMutexLock": (1, False), "SyncMutexUnlock": (1, False),
+    "SyncTypeCreate": (3, False), "ThreadCtl": (2, False), "clock_nanosleep": (4, False),
+    "name_attach": (3, False), "name_open": (2, False), "pthread_attr_setinheritsched": (2, False),
+    "pthread_attr_setschedparam": (2, False), "pthread_attr_setschedpolicy": (2, False),
+    "pthread_cond_signal": (1, False), "pthread_cond_wait": (2, False), "pthread_getschedparam": (3, False),
+    "pthread_mutex_init": (2, False), "pthread_mutex_lock": (1, False), "pthread_mutex_unlock": (1, False),
+    "pthread_mutexattr_init": (1, False), "pthread_mutexattr_setprioceiling": (2, False),
+    "pthread_mutexattr_setprotocol": (2, False), "pthread_setschedparam": (3, False),
+    "pthread_setschedprio": (2, False), "sched_get_priority_max": (1, False),
+    "sched_get_priority_min": (1, False), "pthread_self": (0, False), "sched_getparam": (2, False), "sched_setparam": (2, False),
+    "sched_setscheduler": (3, False), "sched_yield": (0, False), "sem_init": (3, False),
+    "sem_open": (2, True), "sem_post": (1, False), "sem_wait": (1, False), "timer_create": (3, False),
+    "timer_settime": (4, False), "trace_logf": (2, True),
+}
+_CALL = re.compile(r"(?<![\w])(" + "|".join(sorted(ARITY, key=len, reverse=True)) + r")\s*\(")
+_ELLIPSIS = ("...", "…")
+
+
+def _call_problems(text: str) -> list[str]:
+    """Calls whose argument count does not match the SDP 8.0 prototype."""
+    problems = []
+    for m in _CALL.finditer(text):
+        depth, args, i = 1, [""], m.end()
+        while i < len(text) and depth:
+            ch = text[i]
+            depth += ch in "([{"
+            depth -= ch in ")]}"
+            if depth == 1 and ch == ",":
+                args.append("")
+            elif depth:
+                args[-1] += ch
+            i += 1
+        if depth:  # unbalanced: not a call we can read
+            continue
+        args = [a.strip() for a in args]
+        if args == [""] or (len(args) == 1 and args[0] in _ELLIPSIS):
+            continue  # "f()" or "f(...)" names the function; it does not claim a signature
+        name, (want, variadic) = m.group(1), ARITY[m.group(1)]
+        given = len(args)
+        if any(a in _ELLIPSIS for a in args):  # "f(a, ...)": at least `given` arguments
+            bad = given > want and not variadic
+        else:
+            bad = given < want if variadic else given != want
+        if bad:
+            plural = "" if want == 1 else "s"
+            problems.append(f"{name} takes {want}{' or more' if variadic else ''} argument{plural} in QNX 8.0, not {given}")
+    return problems
 
 SCHEMA = {
     "type": "object",
@@ -157,9 +214,11 @@ def check_grounded(text: str, facts: dict, processes: set[str]) -> list[str]:
     for name in _THREAD.findall(text):
         if name.split("/")[0] in processes and name.lower() not in names:
             problems.append(f"thread '{name}' is not in the trace evidence")
+    in_evidence = set(_API.findall(source))  # e.g. an event or state name quoted in the facts
     for api in _API.findall(text):
-        if api not in KNOWN_APIS:
+        if api not in KNOWN_APIS and api not in in_evidence:
             problems.append(f"'{api}' is not a QNX 8.0 API Tiktik knows")
+    problems += _call_problems(text)
     return sorted(set(problems))
 
 

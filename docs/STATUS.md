@@ -20,7 +20,7 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
 | HTML report | Redesigned in session 5 (light "datasheet" layout, margin gauge per contract, numbered findings). Rendered from the real `sem-lock`, `hog` and `none` captures and checked in a headless browser at 1440×900, 1280×1000 and 390×844: no console errors, no sideways page scroll on mobile (the timeline scrolls inside its own box). Screenshots: `docs/img/report-*.png` |
-| Host engine | `cd host && pytest -q` → 80 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
+| Host engine | `cd host && pytest -q` → 84 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
 | Live AI (Groq, `openai/gpt-oss-120b`) | Session 5. `tiktik explain` on `sem-lock`, `fixed-prio` and `hog`: final run, all 4 root-cause groups got a model explanation that passed the guard. Earlier runs in the same session fell back honestly (one rate limit; one invented "30 ms"/prio 55). `tiktik draft`: "pedal sensor never blocked > 500 µs" became a valid `max_blocked` contract that fails on `sem-lock` (25.96 ms); "pedal sensor sampled every 5 ms" became a `period` with a stated 10% jitter; "gearbox controller every 10 ms" is rejected with exit 2 because no such thread exists. Key passed only through the environment; outputs in `~/m0work/live/` (not in the repo) |
 | Codelab PR | https://github.com/qnx/codelabs/pull/104 (open). Adds only the markdown; `generate-codelabs.js` 0 warnings, landing tests 41/41. Not rendered with `claat` locally (downloading the binary was blocked by the sandbox) |
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
@@ -57,12 +57,14 @@ Found in session 5 on the first live model runs (each fixed with a regression te
 
 19. `tiktik run --keep x.ndjson.gz` wrote plain NDJSON under a `.gz` name, then failed reading it back ("Not a gzipped file"). Found on the film's capture day; the capture is now gzipped when the name ends in `.gz`. Regression test in `tests/test_target.py`.
 
+20. The guard accepted `ChannelCreate(0, ...)` (one parameter in QNX 8.0) and the made-up constant `SYNC_MUTEX` in a live answer. Calls are now checked against `ARITY`, taken from the SDP 8.0 prototypes, and QNX-style constants must be known or quoted in the evidence. Tests in `tests/test_ai.py`.
+
 Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7; `--bug sem-lock` 4 fail, brake-latency 24.68 ms worst, unbounded priority inversion, 36,607 events, 0 dropped; `--bug none` 5/5 pass, brake-latency 715 µs; agent vs `traceprinter` on a fresh 2 s capture: 13,026 of 13,026 records match, 0 ns.
 
 ## Known gaps
 
 - **Timing noise on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing, and the kernel clock tick occasionally takes ~0.4 ms. The demo's sensor-period jitter is 1 ms (500 µs on hardware). About 1 in 10 healthy runs still misses one contract by a few hundred µs; Tiktik labels these honestly (late wake-up, kernel held the CPU). For the video: record a few green runs and pick one; do not edit outputs.
-- **The AI guard checks names and numbers, not reasoning.** It catches invented durations, threads and API names. It does not catch a wrong argument list or a loose constant name: one accepted live answer wrote `ChannelCreate(0, ...)` (it takes one argument) and "SYNC_MUTEX". The verdict is never affected; the explanation text can be imprecise.
+- **The AI guard checks names, numbers and call signatures, not reasoning.** It catches invented durations, threads, API names and constants, and calls with the wrong argument count (counts taken from the SDP 8.0 prototypes; the live `ChannelCreate(0, ...)` and `SYNC_MUTEX` are now rejected). It cannot judge whether the advice is right. The verdict is never affected. The stricter guard is tested with recorded answers; not yet re-run against a live model.
 - Live AI was verified with Groq only. The Anthropic path is tested with a scripted model; no Anthropic key on the dev machine.
 - Groq's free tier rate-limits a burst of calls; the client retries once after `Retry-After` and otherwise falls back to the deterministic explanation.
 - PRD R-8 asked for a dark report theme. The report is now light by your request in session 5 (the dark card design looked generated). Status words stay text, not colour alone.
