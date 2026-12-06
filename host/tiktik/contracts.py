@@ -25,6 +25,7 @@ class Violation:
     note: str = ""
     blame: Optional[dict] = None
     explanation: str = ""
+    late_ns: Optional[int] = None  # period contracts: how much later than expected the activation came
 
 
 @dataclass
@@ -57,7 +58,7 @@ def evaluate(model: Model, config: cfg.Config) -> list[Result]:
                 res.violations = res.violations[:DETAILED]
                 for v in res.violations:
                     if v.victim is not None:
-                        v.blame = blame(model, v.victim, v.t0, v.t1)
+                        v.blame = blame(model, v.victim, v.t0, v.t1, late_ns=v.late_ns)
                         v.explanation = explain(v.blame)
             elif model.dropped > 0:
                 res.status = "INCONCLUSIVE"
@@ -138,7 +139,8 @@ def _period(model: Model, c: cfg.Period, res: Result) -> None:
             if abs(gap - c.every) > c.jitter:
                 res.violations.append(Violation(a, b, gap, c.every + c.jitter if gap > c.every else c.every - c.jitter,
                                                 key if gap > c.every else None,
-                                                note="" if gap > c.every else "activated early"))
+                                                note="" if gap > c.every else "activated early",
+                                                late_ns=gap - c.every if gap > c.every else None))
     if not gaps:
         raise ContractError(f"fewer than two activations of '{c.thread}' in the capture")
     res.samples = len(gaps)

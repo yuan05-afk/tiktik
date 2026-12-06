@@ -212,3 +212,38 @@ def test_idle_on_another_cpu_does_not_hide_an_inversion():
     b = r.violations[0].blame
     assert r.status == "FAIL" and b["classification"] == "unbounded_priority_inversion"
     assert b["chain"][0]["holder"] == "bg/lo" and b["interference"][0]["thread"] == "tel/compress"
+
+
+def _late_cycle(blocked_state, blocked_us):
+    """Activations at 0, 5, 10.8, 15.8 ms. In the late cycle the thread spends `blocked_us`
+    in `blocked_state` right after waking at 5 ms, then waits for its next activation."""
+    recs = _base() + [ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(100_000, "THREAD", "THRECEIVE", 10, 1, 30)]
+    t = 5 * MS
+    recs += [ev(t, "THREAD", "THRUNNING", 10, 1, 30), ev(t + 50_000, "THREAD", blocked_state, 10, 1, 30)]
+    if blocked_state == "THREADY":
+        recs.append(ev(t + 50_000, "THREAD", "THRUNNING", 20, 1, 40))
+    end = t + 50_000 + blocked_us * 1000
+    recs += [ev(end, "THREAD", "THRUNNING", 10, 1, 30), ev(end + 50_000, "THREAD", "THRECEIVE", 10, 1, 30)]
+    for t in (10_800_000, 15_800_000):
+        recs += [ev(t, "THREAD", "THRUNNING", 10, 1, 30), ev(t + 100_000, "THREAD", "THRECEIVE", 10, 1, 30)]
+    return recs
+
+
+def test_late_activation_is_not_blamed_on_a_short_wait():
+    """Regression (M0, QEMU): a 5.79 ms sensor gap was labelled "bounded blocking" by a 305 us
+    reply wait that cannot explain 0.79 ms of lateness. The pulse itself came late."""
+    r = _one(_late_cycle("THREPLY", 300), PER)
+    assert r.status == "FAIL"
+    b = r.violations[0].blame
+    assert b["classification"] == "late_wakeup"
+    assert b["late_ns"] == 800_000 and b["blocked_ns"] == 300_000
+    assert b["wait"]["state"] == "RECEIVE" and b["victim"]["prio"] == 30
+    text = r.violations[0].explanation
+    assert "800 µs later than expected" in text and "300 µs" in text
+
+
+def test_long_starvation_inside_a_late_cycle_is_still_starvation():
+    r = _one(_late_cycle("THREADY", 2000), PER)
+    b = r.violations[0].blame
+    assert b["classification"] == "cpu_starvation_by_higher_priority"
+    assert b["interference"][0]["thread"] == "bg/lo"

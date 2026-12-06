@@ -34,16 +34,25 @@ HINTS = {
         "Review the priority and scheduling policy of the interfering thread; it outranks the waiting thread.",
     ],
     ("late_wakeup", None): [
-        "No higher-priority work was running. On a virtual target this is usually emulation noise; confirm on hardware.",
+        "The timer or pulse that starts the cycle was delivered late. On a virtual target this is usually emulation noise; confirm on hardware, where it points at timer setup or interrupt latency.",
     ],
     ("unknown", None): ["Inspect the timeline; the capture does not contain enough information to name a cause."],
 }
 
 
-def blame(model: Model, victim: Key, t0: int, t1: int) -> dict:
-    """Explain the victim's longest involuntary wait inside [t0, t1]."""
+def blame(model: Model, victim: Key, t0: int, t1: int, late_ns: Optional[int] = None) -> dict:
+    """Explain the victim's longest involuntary wait inside [t0, t1].
+
+    `late_ns` (period contracts) is how much later than expected the activation at t1 came.
+    If the victim's involuntary waits in the window cannot account for half of it, nothing
+    in the capture held the thread back: the wake-up itself (timer, pulse) came late.
+    """
     waits = [iv for iv in model.overlapping(victim, t0, t1) if iv.state in BLOCKING or iv.state == "READY"]
     vinfo = model.threads[victim]
+    if late_ns:
+        blocked = sum(max(0, min(w.end, t1) - max(w.start, t0)) for w in waits)
+        if blocked * 2 < late_ns:
+            return _late_wakeup(model, victim, t0, t1, late_ns, blocked)
     if not waits:
         return {
             "victim": {"thread": vinfo.name, "prio": vinfo.prio},
@@ -144,6 +153,26 @@ def blame(model: Model, victim: Key, t0: int, t1: int) -> dict:
     }
 
 
+def _late_wakeup(model: Model, victim: Key, t0: int, t1: int, late_ns: int, blocked: int) -> dict:
+    vinfo = model.threads[victim]
+    spans = model.overlapping(victim, t0, t1)
+    prio = next((iv.prio for iv in reversed(spans) if iv.prio), vinfo.prio)
+    idle = [iv for iv in spans if iv.state not in BLOCKING and iv.state not in ("READY", "RUNNING")]
+    last = max(idle, key=lambda iv: iv.start) if idle else None
+    wait = {"t0": last.start, "t1": last.end, "ns": last.length, "state": last.state} if last else None
+    evidence = [_ev(t0, f"{vinfo.name} activated")]
+    if last:
+        evidence.append(_ev(last.start, f"{vinfo.name} waits in {last.state} for its next activation"))
+    evidence.append(_ev(t1, f"{vinfo.name} activated {fmt_ns(late_ns)} late"))
+    return {
+        "victim": {"thread": vinfo.name, "prio": prio},
+        "wait": wait, "chain": [], "interference": [], "interference_keys": [], "member_keys": [],
+        "holder_ran_ns": 0, "idle_ns": 0, "late_ns": late_ns, "blocked_ns": blocked,
+        "classification": "late_wakeup", "confidence": "high",
+        "hints": HINTS[("late_wakeup", None)], "evidence": evidence,
+    }
+
+
 def _ev(t: int, text: str) -> dict:
     return {"t_ns": t, "event": text}
 
@@ -217,6 +246,12 @@ def _link(model: Model, waiter: Key, iv: Interval, evidence: list[dict]) -> dict
 def explain(b: dict) -> str:
     """Deterministic plain-language rendering of a blame chain."""
     v, wait = b["victim"], b.get("wait")
+    if b.get("late_ns") is not None:
+        waiting = f" It was waiting in {wait['state']} for the event that starts each cycle." if wait else ""
+        return (f"{v['thread']} (prio {v['prio']}) started its cycle {fmt_ns(b['late_ns'])} later than "
+                f"expected, but it was blocked or kept from the CPU for only {fmt_ns(b['blocked_ns'])} of "
+                f"that gap, so nothing in the capture held it back: the wake-up itself came late.{waiting} "
+                f"Likely fix: {b['hints'][0]}")
     if not wait:
         return (f"{v['thread']} was late, but it was not blocked or kept waiting for the CPU "
                 "inside this window. The delay happened upstream of this thread.")
