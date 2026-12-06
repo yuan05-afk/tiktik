@@ -93,7 +93,27 @@ Rules the tool holds itself to:
 - A selector that matches nothing is an **error**, never a silent pass.
 - If trace events were dropped, a pass becomes **inconclusive**.
 - Durations from a virtual target are labelled **indicative**.
-- Explanations are generated from trace events by fixed rules. No language model is involved in any verdict.
+- Verdicts and causes come from trace events by fixed rules. No language model is involved in any verdict.
+
+## AI, on a short leash
+
+The trace decides; the model explains and drafts. Each AI feature is wrapped in a check the model cannot talk its way past, and each one falls back to deterministic output when there is no API key.
+
+| Command | What the model does | What Tiktik checks before you see it |
+|---|---|---|
+| `tiktik explain <capture>` | Rewrites the rule-based blame chain as *what happened, why, fix, how to verify* | Every duration, number and thread name in the answer must appear in the trace evidence. One retry with the problems listed, then the deterministic explanation. |
+| `tiktik draft "<requirement>" --capture <c>` | Turns an English requirement into a contract | Schema-valid, unique id, and it must **run** on the capture: a thread or mark that does not exist is rejected, never saved. Shows how the new contract fares on that capture. `--append` adds it to `tiktik.yaml`. |
+| `tiktik mcp` | A coding agent (Claude Code, any MCP client) runs contracts on the QNX target, reads blame chains and timelines, edits code, rebuilds, redeploys, reruns | Outputs are capped; paths stay inside the project; build and workload commands come from `tiktik.yaml`, never from the model. |
+
+```sh
+pip install -e 'host[ai,mcp]'
+export ANTHROPIC_API_KEY=...          # model: claude-opus-5-5 by default (TIKTIK_LLM_MODEL)
+tiktik explain samples/qnx/sem-lock.ndjson.gz
+tiktik draft "the brake command must leave within 2 ms of every pedal sample" --capture samples/qnx/none.ndjson.gz
+claude mcp add tiktik -- ./scripts/tiktik-mcp.sh   # then ask: "make the timing contracts pass"
+```
+
+MCP tools: `tiktik_doctor`, `tiktik_run`, `tiktik_check`, `tiktik_list_violations`, `tiktik_get_blame`, `tiktik_get_timeline`, `tiktik_list_threads`, `tiktik_build_deploy`. See [docs/agent-loop.md](docs/agent-loop.md) for a recorded session in which a coding agent finds and fixes a priority inversion on the QNX target with nothing but these tools.
 
 ## Evidence of QNX use
 
