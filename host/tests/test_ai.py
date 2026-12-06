@@ -153,3 +153,22 @@ def test_cli_hints_keep_their_square_brackets(monkeypatch, tmp_path):
     res = CliRunner().invoke(app, ["draft", "anything", "-c", str(tmp_path / "none.yaml")])
     assert res.exit_code == 2
     assert "host[ai]" in res.output
+
+
+def test_a_duration_matches_evidence_by_value_not_by_spelling():
+    # Live run on hog: the model wrote "6 ms" for a limit the evidence spells "6.00 ms".
+    facts = {"this_violation": {"limit": "6.00 ms", "measured": "39.03 ms"}, "wait": {"lasted": "270 µs"}}
+    assert check_grounded("It must wake within 6 ms.", facts, set()) == []
+    assert check_grounded("It waited 270 us.", facts, set()) == []
+    assert check_grounded("It waited 0.27 ms.", facts, set()) == []  # same value, other unit
+    # A different value is still an invented number, rounding included.
+    assert check_grounded("It took 39 ms.", facts, set()) == ["\x2739 ms\x27 is not in the trace evidence"]
+    assert check_grounded("It must wake within 7 ms.", facts, set()) == ["\x277 ms\x27 is not in the trace evidence"]
+
+
+def test_an_invented_qnx_api_is_rejected():
+    # Live run on sem-lock: gpt-oss-120b suggested "MutexCreate", which QNX 8.0 does not have.
+    assert check_grounded("Use MutexCreate to make the lock.", {}, set()) == ["\x27MutexCreate\x27 is not a QNX 8.0 API Tiktik knows"]
+    ok = ("Use pthread_mutexattr_setprotocol with PTHREAD_PRIO_INHERIT, or raise it with "
+          "pthread_setschedprio; a server channel can drop _NTO_CHF_FIXED_PRIORITY. MsgReply ends the wait.")
+    assert check_grounded(ok, {}, set()) == []

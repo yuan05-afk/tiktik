@@ -12,10 +12,29 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Optional
 
 from .ai import LLM, LLMError
 from .units import fmt_ns
+
+# Every name here was checked against the QNX SDP 8.0 headers (target/qnx/usr/include).
+# An answer that names an API outside this list is rejected like an invented number.
+KNOWN_APIS = frozenset("""
+pthread_mutexattr_init pthread_mutexattr_setprotocol pthread_mutexattr_setprioceiling pthread_mutex_init
+pthread_mutex_lock pthread_mutex_unlock pthread_setschedprio pthread_setschedparam pthread_getschedparam
+pthread_attr_setschedparam pthread_attr_setschedpolicy pthread_attr_setinheritsched pthread_cond_wait
+pthread_cond_signal sched_setparam sched_setscheduler sched_getparam sched_get_priority_max
+sched_get_priority_min sched_yield sem_init sem_open sem_wait sem_post clock_nanosleep timer_create
+timer_settime SchedSet SchedGet ChannelCreate ConnectAttach MsgSend MsgSendv MsgReceive MsgReceivev MsgReply
+MsgError MsgSendPulse InterruptAttach InterruptAttachEvent InterruptWait ThreadCtl SyncTypeCreate
+SyncMutexLock SyncMutexUnlock SyncCondvarWait trace_logf name_attach name_open
+PTHREAD_PRIO_INHERIT PTHREAD_PRIO_PROTECT PTHREAD_PRIO_NONE SCHED_FIFO SCHED_RR SCHED_OTHER SCHED_SPORADIC
+_NTO_CHF_FIXED_PRIORITY _NTO_CHF_PRIVATE _NTO_CHF_DISCONNECT _NTO_CHF_UNBLOCK
+""".split())
+_API = re.compile(r"(?<![\w])((?:pthread|sched|sem|timer|clock|name|trace)_[a-z_]+"
+                  r"|(?:Msg|Channel|Connect|Sched|Sync|Thread|Interrupt|Mutex|Pulse|Semaphore)[A-Z]\w*"
+                  r"|(?:PTHREAD_PRIO|SCHED)_[A-Z]+|_NTO_[A-Z_]+)(?![\w])")
 
 SCHEMA = {
     "type": "object",
@@ -36,8 +55,8 @@ The user message is a JSON object of facts derived deterministically from the tr
 
 Rules:
 - Mention only threads, numbers and causes that appear in the facts. Copy durations and priorities exactly as written there (for example "25.37 ms", "prio 45"). Do not add, round, subtract or estimate numbers.
-- The cause is the facts' "classification"; explain that cause, not another one. If the facts do not establish something, say the trace does not show it.
-- The fix may name QNX or POSIX APIs (pthread_mutexattr_setprotocol, ChannelCreate flags, sched_setparam and so on) when they follow from the classification and hints.
+- The cause is the facts' "classification"; explain that cause, not another one. Call it a priority inversion only when the classification says inversion. If the facts do not establish something, say the trace does not show it.
+- The fix may name QNX or POSIX APIs when they follow from the classification and hints, and only these: """ + ", ".join(sorted(KNOWN_APIS)) + """. ThreadCtl does not change priority. SCHED_RR only shares the CPU between threads of equal priority; it never lets a lower-priority thread run, so do not suggest it for starvation by a higher priority.
 - If target.virtual is true, say that durations are indicative because the target is a virtual machine; the cause is still valid.
 - Write plain prose, no markdown, two to four sentences per field."""
 
@@ -110,8 +129,12 @@ def facts_for(result: dict, contracts: list[dict], v: dict) -> dict:
     return facts
 
 
-def _norm_unit(u: str) -> str:
-    return "µs" if u == "us" else u
+_SCALE = {"ns": 1, "µs": 10**3, "us": 10**3, "ms": 10**6, "s": 10**9}
+
+
+def _value(n: str, u: str) -> tuple[str, Decimal]:
+    """A duration as an exact value, so "6 ms", "6.00 ms" and "6000 µs" compare equal."""
+    return ("%", Decimal(n)) if u == "%" else ("ns", Decimal(n) * _SCALE[u])
 
 
 def check_grounded(text: str, facts: dict, processes: set[str]) -> list[str]:
@@ -120,12 +143,12 @@ def check_grounded(text: str, facts: dict, processes: set[str]) -> list[str]:
     A "process/thread" token counts as a thread name when its process exists in the capture,
     so "lock/unlock" is prose and "telemetry/main" is a claim about a thread."""
     source = json.dumps(facts, ensure_ascii=False)
-    durations = {(n, _norm_unit(u)) for n, u in _DURATION.findall(source)}
+    durations = {_value(n, u) for n, u in _DURATION.findall(source)}
     numbers = set(_NUMBER.findall(source)) | {"8.0"}  # QNX 8.0 is the product name
     names = {m.lower() for m in _THREAD.findall(source)}
     problems = []
     for n, u in _DURATION.findall(text):
-        if (n, _norm_unit(u)) not in durations:
+        if _value(n, u) not in durations:
             problems.append(f"'{n} {u}' is not in the trace evidence")
     bare = _DURATION.sub(" ", text)
     for n in _NUMBER.findall(bare):
@@ -134,6 +157,9 @@ def check_grounded(text: str, facts: dict, processes: set[str]) -> list[str]:
     for name in _THREAD.findall(text):
         if name.split("/")[0] in processes and name.lower() not in names:
             problems.append(f"thread '{name}' is not in the trace evidence")
+    for api in _API.findall(text):
+        if api not in KNOWN_APIS:
+            problems.append(f"'{api}' is not a QNX 8.0 API Tiktik knows")
     return sorted(set(problems))
 
 

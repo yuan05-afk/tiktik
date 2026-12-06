@@ -46,7 +46,7 @@ Contract types (durations need a unit: ns, us, ms, s):
 - cpu_budget: the thread may use at most max_percent of any `window`.
     {id, description, type: cpu_budget, thread: SEL, max_percent: 40, window: 100ms}
 
-SEL is "process/thread" and may use * wildcards (e.g. "brake_ctrl/*"). Use only thread and mark names from the capture summary in the user message; if the requirement names something that is not there, choose the closest match and say so in assumptions. Use a short kebab-case id that is not already taken. Keep the requirement's numbers; do not invent stricter or looser limits."""
+SEL is "process/thread" and may use * wildcards (e.g. "brake_ctrl/*"). Use only thread and mark names from the capture summary in the user message; if the requirement names something that is not there, use a capture name only when it plainly refers to the same thing (e.g. "pedal sensor" -> "pedal_sensor/sample") and say so in assumptions. Never substitute an unrelated thread: keep the requirement's own name as the selector so Tiktik can report that it is missing. Use a short kebab-case id that is not already taken. Keep the requirement's numbers; do not invent stricter or looser limits. A period with no stated tolerance gets a jitter of 10% of the period; say so in assumptions."""
 
 
 @dataclass
