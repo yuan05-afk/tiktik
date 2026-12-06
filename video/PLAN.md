@@ -48,8 +48,8 @@ Recommendation: re-run the agent loop once during capture, with a fresh sem-lock
 | PRD line | Reality | Use instead |
 |---|---|---|
 | "waited 31.2 ms" / "Two fail" | 25.37 ms waited, 4 fail (sem-lock sample) | Numbers from the table above |
-| "exposes itself as a QNX resource manager", `cat /dev/tiktik/status` | Not built | Drop |
-| "`TraceEvent()`" callout | The agent drives `tracelogger`; no `TraceEvent()` filtering yet | "instrumented kernel, tracelogger, traceparser" |
+| "exposes itself as a QNX resource manager", `cat /dev/tiktik/status` | Built and verified on the target (commit 4b0a7fb, m0-findings §6); `tiktik run` captures through it | Allowed. Use the real `video/runs/status-after-none.txt` |
+| "`TraceEvent()`" callout | Built: the agent starts and filters the trace with `TraceEvent()`; 0 dropped under a kernel-call storm where plain `tracelogger` dropped 40 million (m0-findings §6) | Allowed, with those numbers |
 | Raspberry Pi shot, "works on Raspberry Pi" | Never run on hardware | Drop, or "QEMU today" |
 | "first priority inversion in fifteen minutes" | Not timed | "step by step" |
 | "Dark theme" | Report is now light, by Yuan's request | Report as it is |
