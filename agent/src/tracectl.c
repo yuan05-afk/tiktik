@@ -22,9 +22,11 @@
  */
 #include <errno.h>
 #include <signal.h>
+#include <sched.h>
 #include <spawn.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -79,6 +81,22 @@ static void enable_everything(void)
     TraceEvent(_NTO_TRACE_SETALLCLASSESWIDE);
 }
 
+/* TIKTIK_LOGGER_PRIO overrides; default 63, above application threads in most designs.
+ * Clamped to what the scheduler allows. */
+static int logger_priority(void)
+{
+    const char *v = getenv("TIKTIK_LOGGER_PRIO");
+    int p = v != NULL ? atoi(v) : 63;
+    int hi = sched_get_priority_max(SCHED_RR), lo = sched_get_priority_min(SCHED_RR);
+    if (p > hi) {
+        p = hi;
+    }
+    if (p < lo) {
+        p = lo;
+    }
+    return p;
+}
+
 int trace_begin(trace_session_t *s, unsigned ms, const char *kev, char *err, size_t errlen)
 {
     char secs[24];
@@ -89,7 +107,16 @@ int trace_begin(trace_session_t *s, unsigned ms, const char *kev, char *err, siz
     s->filtered = 0;
     snprintf(secs, sizeof secs, "%u.%03u", ms / 1000, ms % 1000);
     unlink(kev);
-    e = posix_spawnp(&s->logger, "tracelogger", NULL, NULL, argv, environ);
+    /* The logger must outrank the load it records. At the default priority 10, a busy
+     * loop at priority 30 starved it, the kernel's buffers overflowed, and 1,023 events were
+     * dropped (examples/qnx-services, hog-high). It only runs to save a full buffer. */
+    posix_spawnattr_t sa;
+    struct sched_param sp = {.sched_priority = logger_priority()};
+    posix_spawnattr_init(&sa);
+    posix_spawnattr_setschedparam(&sa, &sp);
+    posix_spawnattr_setflags(&sa, POSIX_SPAWN_SETSCHEDPARAM);
+    e = posix_spawnp(&s->logger, "tracelogger", NULL, &sa, argv, environ);
+    posix_spawnattr_destroy(&sa);
     if (e != 0) {
         s->logger = -1;
         snprintf(err, errlen, "could not start tracelogger: %s", strerror(e));
