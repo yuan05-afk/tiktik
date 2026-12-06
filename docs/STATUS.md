@@ -46,11 +46,10 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 
 ## Where things are
 
-- Repo: `~/tiktik` in WSL Ubuntu (`\\wsl$\Ubuntu\home\yuan\tiktik`). Host venv: `~/tiktik/.venv`.
+- Repo: `~/tiktik` in WSL Ubuntu. Host venv: `~/tiktik/.venv`.
 - SDP: `~/qnx800` (`source ~/qnx800/qnxsdp-env.sh`). Software Center: `~/qnx/qnxsoftwarecenter`.
 - Target image: `~/qnx-images/qemu`. Start: `cd ~/qnx-images/qemu && mkqnximage --run=-h`; IP: `mkqnximage --getip`; stop: `mkqnximage --stop`. If networking fails after a WSL restart: `sudo virsh net-start default`.
 - Scratch captures from this session: `~/m0work` (not in the repo).
-- An old copy remains at `C:\Users\Yuan\documents\qnx hackathon\tiktik`; do not edit it.
 
 ## Next steps
 
