@@ -174,3 +174,30 @@ def test_receive_pairs_with_send_by_rcvid():
     msgs = {m.client: m for m in Model.build(recs).messages}
     assert (msgs[A].server, msgs[A].t_recv, msgs[A].t_reply) == (server, 2 * MS, 3 * MS)
     assert (msgs[B].server, msgs[B].t_recv) == (server, 4 * MS)
+
+
+def test_idle_on_another_cpu_does_not_hide_an_inversion():
+    """Regression (M0, 2-CPU QEMU target): the demo is pinned to CPU 0 while CPU 1 idles.
+    Idle time on a CPU the holder cannot use must not outweigh the medium-priority thread
+    that kept the holder off its own CPU."""
+    def on(cpu, rec):
+        return {**rec, "cpu": cpu}
+    recs = _base() + [thr(30, 1, "tel", "compress", 20), thr(1, 1, "procnto", "idle_cpu_1", 0),
+                      on(1, ev(0, "THREAD", "THRUNNING", 1, 1, 0)),
+                      ev(0, "THREAD", "THRUNNING", 20, 1, 5),
+                      ev(1 * MS, "SYNC", "SEM_WAIT", 20, 1, obj="shm:1:9:0x8"),
+                      ev(1 * MS, "THREAD", "THREADY", 20, 1, 5), ev(1 * MS, "THREAD", "THRUNNING", 30, 1, 20),
+                      ev(2 * MS, "THREAD", "THREADY", 30, 1, 20), ev(2 * MS, "THREAD", "THRUNNING", 10, 1, 30),
+                      ev(2 * MS, "SYNC", "SEM_WAIT", 10, 1, obj="shm:1:9:0x8"), ev(2 * MS, "THREAD", "THSEM", 10, 1, 30),
+                      ev(2 * MS, "THREAD", "THRUNNING", 30, 1, 20),
+                      # kernel clock thread takes 2 ms of CPU 0, so idle on CPU 1 outlasts telemetry
+                      ev(10 * MS, "THREAD", "THREADY", 30, 1, 20), ev(10 * MS, "THREAD", "THRUNNING", 1, 3, 254),
+                      ev(12 * MS, "THREAD", "THINTR", 1, 3, 254), ev(12 * MS, "THREAD", "THRUNNING", 30, 1, 20),
+                      ev(30 * MS, "THREAD", "THREADY", 30, 1, 20), ev(30 * MS, "THREAD", "THRUNNING", 20, 1, 5),
+                      ev(30 * MS, "SYNC", "SEM_POST", 20, 1, obj="shm:1:9:0x8"), ev(30 * MS, "THREAD", "THREADY", 20, 1, 5),
+                      ev(30 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(31 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30),
+                      on(1, ev(32 * MS, "THREAD", "THREADY", 1, 1, 0))]
+    r = _one(recs, INV)
+    b = r.violations[0].blame
+    assert r.status == "FAIL" and b["classification"] == "unbounded_priority_inversion"
+    assert b["chain"][0]["holder"] == "bg/lo" and b["interference"][0]["thread"] == "tel/compress"

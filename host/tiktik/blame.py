@@ -58,10 +58,13 @@ def blame(model: Model, victim: Key, t0: int, t1: int) -> dict:
     members: set[Key] = {victim}
     evidence: list[dict] = [_ev(iv.start, f"{vinfo.name} enters {iv.state}")]
     waiter, wiv = victim, iv
+    focus = victim  # the thread that has to run for the victim to make progress
     while wiv.state in BLOCKING and len(chain) < _MAX_DEPTH:
         link = _link(model, waiter, wiv, evidence)
         chain.append(link)
         holder = link.pop("_holder_key")
+        if holder is not None:
+            focus = holder
         if holder is None or holder in members:
             break
         members.add(holder)
@@ -74,11 +77,14 @@ def blame(model: Model, victim: Key, t0: int, t1: int) -> dict:
         waiter, wiv = holder, deepest
     evidence.append(_ev(iv.end, f"{vinfo.name} leaves {iv.state}"))
 
+    # Only what ran on the CPUs the focus thread used during the wait competed with it.
+    # Idle time on another CPU (a pinned workload on a multi-core target) is not a cause.
+    cpus = {h.cpu for h in model.overlapping(focus, iv.start, iv.end)}
     ran: dict[Key, list[int]] = {}
     holder_ran = idle = 0
     for run in model.running_between(iv.start, iv.end):
         span = run.end - run.start
-        if span <= 0 or run.key == victim:
+        if span <= 0 or run.key == victim or (cpus and run.cpu not in cpus):
             continue
         if run.key in members:
             holder_ran += span

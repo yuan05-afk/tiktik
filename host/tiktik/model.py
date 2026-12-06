@@ -75,6 +75,7 @@ class Run:
     end: int
     key: Key
     prio: int
+    cpu: int = 0
 
 
 def read_records(path: str | Path) -> Iterator[dict]:
@@ -182,7 +183,7 @@ class Model:
                 m.intervals.setdefault(key, []).append(Interval(start, m.t1, state, cpu, prio))
 
         m.runs = sorted(
-            (Run(iv.start, iv.end, key, iv.prio)
+            (Run(iv.start, iv.end, key, iv.prio, iv.cpu)
              for key, ivs in m.intervals.items() for iv in ivs if iv.state == "RUNNING"),
             key=lambda r: r.start,
         )
@@ -217,10 +218,10 @@ class Model:
             steps += 1
             r = self.runs[j]
             if r.end > a:
-                out.append(Run(a, min(r.end, b), r.key, r.prio))
+                out.append(Run(a, min(r.end, b), r.key, r.prio, r.cpu))
         while i < len(self.runs) and self.runs[i].start < b:
             r = self.runs[i]
-            out.append(Run(r.start, min(r.end, b), r.key, r.prio))
+            out.append(Run(r.start, min(r.end, b), r.key, r.prio, r.cpu))
             i += 1
         return out
 

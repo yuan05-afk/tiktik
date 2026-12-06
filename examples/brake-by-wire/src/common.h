@@ -4,8 +4,14 @@
  * Four processes:
  *   pedal_sensor  prio 45  samples every 5 ms (timer pulse), MsgSend to brake_ctrl
  *   brake_ctrl    prio 40  message-passing server; inherits the sender's priority
- *   telemetry     prio 20  25 ms CPU burst every 200 ms
- *   diag_logger   prio 10  reads shared state every 200 ms; also runs a status server
+ *   telemetry     prio 20  compresses each diagnostic record: a 25 ms CPU burst
+ *   diag_logger   prio 10  every 200 ms takes the state lock, writes a record and hands it
+ *                          to telemetry; also runs a status server
+ *
+ * All threads run on CPU 0. The logger wakes telemetry while it still holds the state
+ * lock, so telemetry preempts it inside the critical section every time. Timers on QNX
+ * fire on the system tick (1 ms), so an earlier draft that relied on telemetry *waking*
+ * 0.5 ms into the critical section never hit it on a real target.
  *
  * TIKTIK_BUG selects a seeded timing bug:
  *   none        correct: shared state behind a mutex (priority inheritance by default)
@@ -13,7 +19,7 @@
  *   fixed-prio  status server channel created with _NTO_CHF_FIXED_PRIORITY
  *   hog         telemetry runs at priority 50, SCHED_FIFO
  *
- * STATUS: FIRST DRAFT, NOT YET COMPILED. See docs/STATUS.md.
+ * Built with qcc from QNX SDP 8.0 and run on a QNX 8.0 QEMU x86_64 target.
  */
 #ifndef BBW_COMMON_H
 #define BBW_COMMON_H
@@ -38,13 +44,14 @@
 
 #define BBW_SHM        "/bbw_state"
 #define PERIOD_NS      5000000LL      /* pedal sample period: 5 ms */
-#define SLOW_PERIOD_NS 200000000LL    /* telemetry and logger period: 200 ms */
+#define SLOW_PERIOD_NS 200000000LL    /* logger period: 200 ms */
 #define NS_PER_SEC     1000000000LL
 
 typedef struct {
     pthread_mutex_t mtx;
     sem_t sem;
-    int64_t epoch_ns;                 /* common time base (CLOCK_MONOTONIC) */
+    sem_t kick;                       /* diag_logger -> telemetry: a record is ready */
+    int64_t epoch_ns;                /* common time base (CLOCK_MONOTONIC) */
     volatile int ctrl_pid, ctrl_chid; /* brake_ctrl server channel */
     volatile int diag_pid, diag_chid; /* diag_logger status server channel */
     double pedal, force;

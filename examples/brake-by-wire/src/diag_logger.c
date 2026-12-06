@@ -31,7 +31,7 @@ int main(void)
     pthread_mutexattr_init(&ma);
     pthread_mutexattr_setpshared(&ma, PTHREAD_PROCESS_SHARED);
     pthread_mutex_init(&st->mtx, &ma); /* default protocol: priority inheritance */
-    sem_init(&st->sem, 1, 1);
+    if (sem_init(&st->sem, 1, 1) == -1 || sem_init(&st->kick, 1, 0) == -1) die("sem_init");
     st->epoch_ns = (now_ns(CLOCK_MONOTONIC) / NS_PER_SEC + 2) * NS_PER_SEC;
 
     pthread_create(&tid, NULL, status_srv, NULL);
@@ -40,7 +40,8 @@ int main(void)
     for (int64_t next = st->epoch_ns + 1000000;; next += SLOW_PERIOD_NS) {
         sleep_until(next);
         state_lock(st);
-        burn_us(1000); /* format a diagnostic record while holding the lock */
+        sem_post(&st->kick); /* hand the record to telemetry; it preempts us right here */
+        burn_us(200);        /* finish the record while still holding the lock */
         state_unlock(st);
         burn_us(100);
     }

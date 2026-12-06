@@ -22,7 +22,9 @@
  *  - Timestamps arrive as the low 32 bits of ClockCycles(); timebase.h rebuilds
  *    the full value.
  */
+#include <devctl.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <inttypes.h>
 #include <libgen.h>
 #include <stdint.h>
@@ -32,7 +34,9 @@
 #include <unistd.h>
 
 #include <sys/kercalls.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
+#include <sys/procfs.h>
 #include <sys/syspage.h>
 #include <sys/trace.h>
 #include <sys/traceparser.h>
@@ -170,6 +174,76 @@ static int on_comm(struct traceparser_state *st, void *data, unsigned header, un
     return 0;
 }
 
+/*
+ * Sync object identity across processes.
+ *
+ * The kernel trace records a sync object by its virtual address. A semaphore or mutex
+ * in shared memory has a different address in every process (ASLR), so the same lock
+ * shows up as different objects (M0 finding on the brake-by-wire demo). For an address
+ * in a shared mapping, ask procfs which memory object backs it (DCMD_PROC_MAPINFO on
+ * /proc/<pid>/as) and print "shm:<dev>:<ino>:<offset>", which is the same in every
+ * process. Anything else, or a process that has already exited, keeps the plain address.
+ * Needs the processes alive, which they are when capture parses right after tracing.
+ */
+#define MAX_MAP_PIDS 256
+
+typedef struct {
+    int pid;
+    int n;
+    procfs_mapinfo *maps;
+} pidmaps_t;
+
+static pidmaps_t pidmaps[MAX_MAP_PIDS];
+static unsigned npidmaps;
+
+static const pidmaps_t *maps_of(int pid)
+{
+    for (unsigned i = 0; i < npidmaps; i++) {
+        if (pidmaps[i].pid == pid) {
+            return &pidmaps[i];
+        }
+    }
+    if (npidmaps == MAX_MAP_PIDS) {
+        return NULL;
+    }
+    pidmaps_t *p = &pidmaps[npidmaps++]; /* cached even on failure: ask procfs once per pid */
+    p->pid = pid;
+    char path[32];
+    snprintf(path, sizeof path, "/proc/%d/as", pid);
+    int fd = open(path, O_RDONLY);
+    if (fd == -1) {
+        return p;
+    }
+    int n = 0;
+    if (devctl(fd, DCMD_PROC_MAPINFO, NULL, 0, &n) == EOK && n > 0) {
+        int cap = n + 16; /* the map can grow between the two calls */
+        p->maps = calloc((size_t)cap, sizeof *p->maps);
+        if (p->maps != NULL &&
+            devctl(fd, DCMD_PROC_MAPINFO, p->maps, (int)(cap * sizeof *p->maps), &n) == EOK) {
+            p->n = n < cap ? n : cap;
+        }
+    }
+    close(fd);
+    return p;
+}
+
+static void print_obj(int pid, uint64_t addr)
+{
+    const pidmaps_t *p = pid > 0 ? maps_of(pid) : NULL;
+    for (int i = 0; p != NULL && i < p->n; i++) {
+        const procfs_mapinfo *m = &p->maps[i];
+        if (addr >= m->vaddr && addr - m->vaddr < m->size) {
+            if ((m->flags & MAP_TYPE) == MAP_SHARED && m->ino != 0) {
+                printf("\"shm:%u:%" PRIu64 ":0x%" PRIx64 "\"", (unsigned)m->dev, (uint64_t)m->ino,
+                       (uint64_t)m->offset + (addr - m->vaddr));
+                return;
+            }
+            break;
+        }
+    }
+    printf("\"0x%" PRIx64 "\"", addr);
+}
+
 /* Kernel-call entry for the synchronisation calls: the first argument is the sync object
  * address (sync_p). With _NTO_TRACE_KERCALL64 it is 64 bits wide and spans two words. */
 static int on_sync(struct traceparser_state *st, void *data, unsigned header, unsigned time,
@@ -187,7 +261,10 @@ static int on_sync(struct traceparser_state *st, void *data, unsigned header, un
     if (!head_current(c, header, time, "SYNC", r->name)) {
         return 0;
     }
-    printf(",\"a\":{\"obj\":\"0x%" PRIx64 "\"}}\n", obj);
+    unsigned cpu = _NTO_TRACE_GETCPU(header);
+    fputs(",\"a\":{\"obj\":", stdout);
+    print_obj(cpu < MAX_CPUS ? c->cur[cpu].pid : 0, obj);
+    puts("}}");
     return 0;
 }
 
