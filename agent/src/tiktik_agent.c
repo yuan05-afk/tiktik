@@ -146,8 +146,12 @@ static int on_thread(struct traceparser_state *st, void *data, unsigned header, 
     return 0;
 }
 
-/* COMM class: SND_MESSAGE and REC_MESSAGE carry rcvid, pid; REPLY_MESSAGE carries tid, pid.
- * VERIFY: whose pid each event carries (sender or receiver) against traceprinter. */
+/* COMM class, checked against traceprinter on a QNX 8.0 target (docs/m0-findings.md):
+ *   SND_MESSAGE   rcvid, pid  pid is the server the message goes to
+ *   REC_MESSAGE   rcvid, pid  pid is the receiving server itself, NOT the sender
+ *   REPLY_MESSAGE tid, pid    the client being replied to
+ * REC_MESSAGE does not name the sender; the host pairs it with the SND_MESSAGE that
+ * carries the same rcvid. */
 static int on_comm(struct traceparser_state *st, void *data, unsigned header, unsigned time,
                    unsigned *ev, unsigned len)
 {
@@ -160,7 +164,7 @@ static int on_comm(struct traceparser_state *st, void *data, unsigned header, un
     if (strcmp(r->name, "SND_MESSAGE") == 0) {
         printf(",\"a\":{\"rcvid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
     } else if (strcmp(r->name, "REC_MESSAGE") == 0) {
-        printf(",\"a\":{\"rcvid\":%u,\"from_pid\":%u}}\n", ev[0], ev[1]);
+        printf(",\"a\":{\"rcvid\":%u}}\n", ev[0]);
     } else {
         printf(",\"a\":{\"to_tid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
     }
@@ -259,6 +263,14 @@ static int attach_all(struct traceparser_state *tp, ctx_t *c)
         {_NTO_TRACE_THMUTEX, "THMUTEX"},         {_NTO_TRACE_THCONDVAR, "THCONDVAR"},
         {_NTO_TRACE_THJOIN, "THJOIN"},           {_NTO_TRACE_THINTR, "THINTR"},
         {_NTO_TRACE_THSEM, "THSEM"},             {_NTO_TRACE_THWAITPAGE, "THWAITPAGE"},
+        /* Every other blocking state in the SDP 8.0 <sys/trace.h>. M0 captures showed
+         * THTRACEBUFFER, THMUON_MUTEX and THSEND_NOTIFY on a plain QEMU target; a state
+         * the agent skips would leave the thread looking RUNNING in the host model. */
+        {_NTO_TRACE_THWAITCTX, "THWAITCTX"},     {_NTO_TRACE_THBARRIER, "THBARRIER"},
+        {_NTO_TRACE_THRWLOCK_READ, "THRWLOCK_READ"}, {_NTO_TRACE_THRWLOCK_WRITE, "THRWLOCK_WRITE"},
+        {_NTO_TRACE_THPIPE, "THPIPE"},           {_NTO_TRACE_THMUON_MUTEX, "THMUON_MUTEX"},
+        {_NTO_TRACE_THTRACEBUFFER, "THTRACEBUFFER"}, {_NTO_TRACE_THINTR_ATTACH_EV, "THINTR_ATTACH_EV"},
+        {_NTO_TRACE_THTIMER_DELEGATE, "THTIMER_DELEGATE"}, {_NTO_TRACE_THSEND_NOTIFY, "THSEND_NOTIFY"},
     };
     static const struct { unsigned event; const char *name; } syncs[] = {
         {__KER_SYNC_MUTEX_LOCK, "MUTEX_LOCK"}, {__KER_SYNC_MUTEX_UNLOCK, "MUTEX_UNLOCK"},

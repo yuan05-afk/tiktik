@@ -5,10 +5,11 @@
 TARGET ?= x86_64
 CC      = qcc -Vgcc_nto$(TARGET)
 CFLAGS  = -std=gnu11 -O2 -Wall -Wextra -Werror -Iinclude
-LDLIBS  = -ltraceparser
+# libtraceparser.so is not in the default mkqnximage target image, so link it statically.
+LDLIBS  = -Wl,-Bstatic -ltraceparser -Wl,-Bdynamic
 OUT     = build/$(TARGET)
 
-$(OUT)/tiktik-agent: src/tiktik_agent.c src/timebase.h include/tiktik.h
+$(OUT)/tiktik-agent: src/tiktik_agent.c src/timebase.h include/tiktik.h Makefile
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ src/tiktik_agent.c $(LDLIBS)
 
