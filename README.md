@@ -23,6 +23,10 @@ Output from a real QNX 8.0 target (`samples/qnx/sem-lock.ndjson.gz`):
   Likely fix: Guard this data with a mutex instead of a semaphore.
 ```
 
+The HTML report (`--report report.html`, one self-contained file) shows the same finding with the blame chain and a timeline of the threads involved:
+
+![Tiktik HTML report: one card for an unbounded priority inversion, with the blame chain brake_ctrl → diag_logger ← telemetry and a timeline of the four threads](docs/img/report-sem-lock.png)
+
 *Tiktik* is Tagalog for "spy", and it sounds like a clock.
 
 > **Project status: runs on QNX 8.0.** The agent, the demo, `tiktik run` and the MCP server work end to end on a QNX SDP 8.0 QEMU x86_64 target, and the agent's output matches QNX's own `traceprinter` record for record. A coding agent has fixed the demo's priority inversion on the target through the MCP tools ([docs/agent-loop.md](docs/agent-loop.md)). Not yet verified: `explain` and `draft` against a live model (tested with a scripted model only), Raspberry Pi hardware. See [docs/STATUS.md](docs/STATUS.md) for exactly what is and is not verified.

@@ -41,18 +41,22 @@ def analyse(records: Iterable[dict], config: Config, source: str = "") -> dict:
 def _thread_table(model: Model, capture_ns: int) -> list[dict]:
     rows = []
     for key, info in sorted(model.threads.items()):
-        runs = [iv for iv in model.intervals.get(key, []) if iv.state == "RUNNING"]
-        ran = sum(iv.length for iv in runs)
-        # On QNX the thread-name event carries no priority; use the one it mostly ran at.
-        prio = info.prio
-        if not prio and runs:
-            by_prio: dict[int, int] = {}
-            for iv in runs:
-                by_prio[iv.prio] = by_prio.get(iv.prio, 0) + iv.length
-            prio = max(by_prio, key=by_prio.get)
-        rows.append({"thread": info.name, "pid": key[0], "tid": key[1], "prio": prio,
+        ran = sum(iv.length for iv in model.intervals.get(key, []) if iv.state == "RUNNING")
+        rows.append({"thread": info.name, "pid": key[0], "tid": key[1], "prio": _usual_prio(model, key),
                      "cpu_pct": round(100 * ran / capture_ns, 2) if capture_ns else 0})
     return rows
+
+
+def _usual_prio(model: Model, key: Key) -> int:
+    """On QNX the thread-name event carries no priority; use the one the thread mostly ran at."""
+    prio = model.threads[key].prio
+    if prio:
+        return prio
+    by_prio: dict[int, int] = {}
+    for iv in model.intervals.get(key, []):
+        if iv.state == "RUNNING":
+            by_prio[iv.prio] = by_prio.get(iv.prio, 0) + iv.length
+    return max(by_prio, key=by_prio.get) if by_prio else 0
 
 
 def _result(model: Model, r: Result) -> dict:
@@ -91,7 +95,7 @@ def _violation(model: Model, v: Violation) -> dict:
         out["timeline"] = {
             "t0": a, "t1": z, "focus": [lo, hi],
             "lanes": [{
-                "thread": model.name(k), "role": role, "prio": model.threads[k].prio,
+                "thread": model.name(k), "role": role, "prio": _usual_prio(model, k),
                 "intervals": [[max(iv.start, a), min(iv.end, z), iv.state, iv.prio]
                               for iv in model.overlapping(k, a, z)][:_MAX_LANE_INTERVALS],
             } for k, role in lanes],

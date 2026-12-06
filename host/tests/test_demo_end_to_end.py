@@ -83,3 +83,17 @@ def test_cli_exit_codes(tmp_path, captures):
     bad.write_text("version: 1\ncontracts:\n  - {id: a, type: latency}\n")
     assert runner.invoke(app, ["check", str(cap), "-c", str(bad)]).exit_code == 2
     assert runner.invoke(app, ["check", str(tmp_path / "missing.ndjson"), "-c", str(cfg)]).exit_code == 2
+
+
+def test_timeline_lanes_show_the_priority_threads_ran_at(demo_config):
+    """Regression (report check, real QNX capture): every timeline lane said "base prio 0",
+    because QNX thread-name events carry no priority."""
+    from pathlib import Path
+
+    from tiktik.model import read_records
+    cap = Path(__file__).resolve().parents[2] / "samples" / "qnx" / "sem-lock.ndjson.gz"
+    result = analyse(read_records(cap), demo_config)
+    lanes = {ln["thread"]: ln["prio"] for c in result["contracts"] for v in c["violations"]
+             if v["timeline"] for ln in v["timeline"]["lanes"]}
+    assert lanes["diag_logger/main"] == 10 and lanes["telemetry/compress"] == 20
+    assert all(p > 0 for p in lanes.values())
