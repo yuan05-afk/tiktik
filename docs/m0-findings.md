@@ -69,9 +69,16 @@ Facts taken from the `mkqnximage` reference (to be confirmed on the running imag
 - `--run=-h` runs headless with console output in `output/qemu.out`; `--getip` waits for boot and prints the IP; `--stop` stops it.
 - Filesystems: `/system` (may be read-only) and `/data` (always read-write). Nothing is mounted at `/` except possibly the IFS.
 
-_Pending: install log, image options, boot output, ssh check._
+### What actually happened (2026-12-06)
 
-Licence status (2026-11-10): myQNX account created; free non-commercial SDP 8.0 licence requested, not yet issued. The licence manager shows "No Data to Display" until QNX processes it.
+- Licence: requested 2026-11-10, issued later ("QNX SDP 8.0 – Perpetual – Developer License – Non-Commercial Single-User"). It had to be **accepted and then deployed to our own email** in the myQNX License Manager before downloads worked.
+- QNX Software Center 2.0.4 for Linux hosts (`qnx-setup-2.0.4-202501021438-linux.run`, Makeself archive, MD5 checked by `--check`) installed into `~/qnx/qnxsoftwarecenter` with `agree-to-license-terms disable-auto-start ~/qnx`.
+- **The command-line client could not log in.** `qnxsoftwarecenter_clt -myqnx.user … -myqnx.password … -installBaseline com.qnx.qnx800` failed with `Authentication failed, check credentials and try again` (its log shows `POST /account/plogin.html` → 200 but the login treated as failed) although the same password worked on qnx.com. The **GUI** (`~/qnx/qnxsoftwarecenter/qnxsoftwarecenter`, shown on Windows through WSLg) logged in fine and installed "QNX Software Development Platform 8.0 (8.0 Build 141)" into `~/qnx800` (3.6 GB, target architectures x86, x86_64, aarch64le). Worth asking about in the QNX Discord.
+- `source ~/qnx800/qnxsdp-env.sh && qcc` → `cc: no files to process`. Present: `mkqnximage`, host `traceprinter`, target `tracelogger`, `libtraceparser.a/.so`, `<sys/traceparser.h>`.
+- QEMU networking: `mkqnximage` needs `qemu-bridge-helper` setuid root, `allow virbr0` in `/etc/qemu/bridge.conf`, and libvirt's `default` network active (dnsmasq for DHCP). A stale `virbr0` without dnsmasq had to be deleted before `virsh net-start default` worked. The SDP's own `host/common/mkqnximage/qemu/net.sh` does the helper and bridge.conf part.
+- Image: `mkdir -p ~/qnx-images/qemu && cd ~/qnx-images/qemu && mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --hostname=tiktik-qemu --noprompt`, then `mkqnximage --run=-h`. Defaults: 2 CPUs, 1 GB, DHCP, kernel `procnto-smp-instr` (instrumented). **Root ssh needs `--ssh-ident`** (sshd disallows password logins). `tracelogger` is in the image; `traceprinter` and `libtraceparser.so` are not (the agent links traceparser statically; traceprinter runs on the host).
+- Boot console (`output/qemu.out`) ends with `Startup complete`; `mkqnximage --getip` → `192.168.122.123`; `ssh root@…  uname -a` → `QNX tiktik-qemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`; `pidin info` → 2 × 2688 MHz, 1023 MB.
+- `/data` is a 63 MB read-write partition; `/tmp` links to `/data/var/tmp`; `/dev/shmem` (RAM) is used for `.kev` files.
 
 ## 4. Documentation pre-check of every VERIFY item (no SDP yet)
 
@@ -150,3 +157,89 @@ Useful for later (not used yet): wide `SYNC_MUTEX_LOCK` carries the mutex **owne
 3. Run `block10` under `tracelogger -w -s 3 -f /dev/shmem/m0.kev`; `traceprinter -f /dev/shmem/m0.kev > m0.txt`. Expect `waiter` in `THMUTEX` ~8 ms per round and `holder` boosted to 30.
 4. In `m0.txt`, answer each **open** row above: COMM pid direction, KERCALL64 word order, user-string payload, thread names for pre-existing threads, last event time vs `-s`.
 5. Compile the agent with `-Wall -Wextra -Werror`; run it on the same `.kev`; diff its NDJSON against `traceprinter` event by event.
+
+## 5. On the target (2026-12-06, QNX 8.0.0 QEMU x86_64, 2 CPUs, KVM inside WSL2)
+
+### Build
+
+`hello`, `block10`, the four demo programs and the agent all compile with `qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror`. `hello` prints `hello from QNX 8.0.0 x86pc`.
+
+### First hand capture: 3.1 million events dropped
+
+`tracelogger -w -s 4 -f /dev/shmem/m0.kev` while `block10` ran, then host `traceprinter -f m0.kev`:
+
+```
+TRACE_CYCLES_PER_SEC:: 2688392121
+TRACE_CPU_NUM:: 2
+TRACE_KERNEL_VERSION:: 2.8.0
+...
+t:0x7cb6669f4e CPU:00 CONTROL :DROPPED dropped_events = 165558      (20 such events, 3,123,708 in total)
+ 38062 KER_CALL CLOCK_TIME/65        <- all from block10's holder thread
+```
+
+Cause: `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` is a `ClockTime()` kernel call on QNX (`KER_CALL CLOCK_TIME/65 id:4`). The CPU-burn loop polled it, flooding the trace. The demo used the same loop, so every demo capture would have been INCONCLUSIVE. Fixed with a calibrated loop that makes no kernel calls (`examples/common/spin.h`). Same capture afterwards: **0 dropped**.
+
+Second calibration finding: a 0.3 ms calibration window falls between two 1 ms clock ticks, but a 25 ms burn pays for ~25 tick interrupts, which under nested virtualization cost ~20 % (748 vs ~600 loops/µs; `burn_us(25000)` took 31 ms). Calibrating over ~20 ms windows brings it to 25 ms ± host noise.
+
+### What the trace shows for block10 (known answer)
+
+```
+USREVENT :EVENT:77  STR:"wait_begin" ...
+KER_CALL :SYNC_MUTEX_LOCK/80  sync_p:0x0000002c2be09008
+THREAD   :THMUTEX   pid:1077271 tid:3 priority:30          <- waiter blocks
+THREAD   :THREADY   pid:1077271 tid:2 priority:30          <- holder (prio 10) boosted to 30: priority inheritance
+USREVENT :EVENT:77  , d0:0x646c6f68 d1:0x646e655f           <- "hold_end": 8 chars, no terminator, traceprinter prints no STR
+```
+
+### Answers to every open item (checked, not from docs)
+
+| Question | Answer on the target |
+|---|---|
+| Thread names of threads that already exist at trace start | Emitted: `_NTO_TRACE_START` writes `PROCCREATE_NAME` and `PROCTHREAD_NAME` for every process and thread (`idle_cpu_0`, `holder`, …). No `/proc` snapshot needed for names. |
+| COMM pid direction | `SND_MESSAGE rcvid, pid`: pid = the server it goes to. **`REC_MESSAGE rcvid, pid`: pid = the receiving server itself, not the sender.** `REPLY_MESSAGE tid, pid`: the client. The first draft read the REC pid as the sender, which would have broken every message-passing blame chain. The host now pairs receive with send by `rcvid`. |
+| KERCALL64 `sync_p` word order | Low word first (agent output equals traceprinter's 64-bit `sync_p`, whose high bits are non-zero). |
+| `trace_logf` string location | String starts at `darray[0]`; NUL only if it does not fill the last word. |
+| `_syspage_ptr->num_cpu` | Works; equals `TRACE_CPU_NUM`. |
+| `tracelogger -n 32` with `-s` | Does not end a timed capture: 175 buffers, full 4.0 s. |
+| Thread states missing from the agent | `THTRACEBUFFER`, `THMUON_MUTEX`, `THSEND_NOTIFY` appear on a plain target. The agent now registers every blocking state in the 8.0 `<sys/trace.h>`. |
+| Class name of user events in traceprinter | `USREVENT`, event `EVENT:77`. |
+| `libtraceparser.so` on the target | Not in the default image; agent links `libtraceparser.a`. |
+
+### Agent output equals traceprinter
+
+`scripts/check_agent_vs_traceprinter.py <traceprinter.txt> <agent.ndjson>` rebuilds every record from traceprinter text and compares pid, tid, priority, sync object, rcvid, mark name and time:
+
+```
+block10 capture:   6811 of 6811 records match, worst time difference 0 ns
+sem-lock demo:    16445 of 16445 records match, worst time difference 0 ns
+                  (929 sends, 929 receives, 903 replies, 800 marks, 847 semaphore calls)
+```
+
+### Shared sync objects have a different address in every process
+
+In the sem-lock demo the same shared semaphore appeared as `0x37e4ac9008` in brake_ctrl and `0x39f54c5008` in diag_logger (ASLR), so the holder was "an unidentified thread". `DCMD_PROC_MAPINFO` on `/proc/<pid>/as` returns, for both, `flags=0x1000301 (MAP_SHARED) dev=1 ino=10931795870810203278 offset=0`. The agent now prints such objects as `shm:<dev>:<ino>:<offset>`, identical across processes.
+
+### The demo had to change: timers fire on the tick
+
+The draft had telemetry wake 0.5 ms into diag_logger's critical section. QNX timers expire on the 1 ms tick, so telemetry woke after the lock was released and the inversion never happened (worst wait 580 µs instead of ~25 ms). diag_logger now wakes telemetry through a shared semaphore while it holds the lock; the critical section is 200 µs.
+
+### Multi-CPU: idle on CPU 1 is not a cause
+
+The target has 2 CPUs and the demo is pinned to CPU 0. The blame engine compared telemetry's 30.8 ms on CPU 0 with 32.4 ms of idle on CPU 1 and answered "unknown"; the inversion contract counted io-sock on CPU 1 against brake_ctrl. Both now look only at the CPU(s) involved. Regression tests in `host/tests/test_model_contracts.py`.
+
+### Deploy right after a run
+
+Immediately after a run, `scp` over the demo binaries failed with `scp: dest open "/data/tiktik/demo/telemetry": Failure` although no demo process was left (`pidin`). Uploading to a staging directory and renaming over the old files works every time.
+
+### Results on the target
+
+`tiktik doctor`: all 7 checks pass. Back-to-back soak (`tiktik run`, 5 s captures, 0 events dropped in every run):
+
+| Scenario | Runs | Result |
+|---|---|---|
+| `none` | 5 | 4 × all 5 contracts pass. 1 × sensor-period fails: one sample gap of 3.34 ms (timer jitter, see below). brake-latency 0.57–1.25 ms, ctrl-blocked 0.21–0.95 ms, no-inversion 0 ns. |
+| `sem-lock` | 3 | 3 × "unbounded priority inversion": brake_ctrl waited 25–41 ms on the semaphore held by diag_logger/main (prio 10) while telemetry/compress (prio 20) ran. |
+| `fixed-prio` | 1 | "server without priority inheritance": 27.65 ms waiting for diag_logger/status_srv at prio 10. |
+| `hog` | 1 | sensor-period: "cpu starvation by higher priority", telemetry at prio 50 for 32.7 ms. brake-latency also misses by 0.28 ms and is labelled "bounded blocking" (weak label, see STATUS). |
+
+Timer jitter: with nothing competing for CPU 0, the 5 ms pulse to `pedal_sensor` (prio 45) arrived up to ~1.7 ms off schedule. This is the cost of a QEMU guest under Hyper-V + WSL2 + KVM; every Tiktik verdict on this target is labelled "indicative". The demo contract uses `jitter: 1ms` instead of 500 µs.

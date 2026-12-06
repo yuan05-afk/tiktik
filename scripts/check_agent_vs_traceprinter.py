@@ -88,8 +88,17 @@ def main(txt, ndjson):
     cps, tp_events = read_traceprinter(txt)
     want = normalize(cps, tp_events)
     got = [r for r in map(json.loads, open(ndjson)) if r["k"] == "ev"]
-    for r in got:
-        if r["c"] == "SYNC":
+    shared = 0
+    for i, r in enumerate(got):
+        if r["c"] != "SYNC":
+            continue
+        if r["a"]["obj"].startswith("shm:"):
+            # The agent replaced the per-process address with the shared memory object
+            # identity (procfs); traceprinter only has the address, so copy it across.
+            shared += 1
+            if i < len(want) and want[i]["c"] == "SYNC":
+                r["a"]["obj"] = want[i]["a"]["obj"]
+        else:
             r["a"]["obj"] = int(r["a"]["obj"], 16)
 
     problems = []
@@ -115,6 +124,9 @@ def main(txt, ndjson):
     for kind in sorted(by_kind_w):
         print(f"  {by_kind_w[kind]:6d}  {kind[0]}/{kind[1]}")
     print(f"worst time difference: {worst_ns} ns")
+    if shared:
+        print(f"{shared} sync events in shared memory: object shown as shm:<dev>:<ino>:<offset>, "
+              "address not compared")
     if problems:
         print(f"MISMATCH ({len(problems)}):")
         for p in problems[:30]:

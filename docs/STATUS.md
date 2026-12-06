@@ -1,65 +1,64 @@
 # Status
 
-Last updated: 2026-11-10 (session 2: Milestone 0, waiting for the QNX licence). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-06 (session 3: Milestone 0 finished on a real QNX 8.0 target). Keep this file honest; it is the handover between sessions.
 
-## Verified (run and tested; no QNX involved)
+## Verified on a QNX 8.0 target
+
+Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM inside WSL2 on the Acer Nitro 5. Evidence and raw output: `docs/m0-findings.md` §3 and §5.
 
 | Piece | Evidence |
 |---|---|
-| Contract file loading and validation (`host/tiktik/config.py`) | Unit tests; unknown keys, bad units, duplicate ids are rejected |
-| Thread-state model and message pairing (`model.py`) | Hand-written event sequences with known answers |
-| Five contract types (`contracts.py`) | Pass, fail, boundary, missing end event, selector matching nothing, dropped events |
-| Blame chain and classification (`blame.py`) | All four demo scenarios produce the expected root cause; chain recursion tested |
-| CLI `check`, `simulate`, `report`, `init`, `schema` (`cli.py`) | Exit codes 0 / 1 / 2 tested |
-| HTML report, JUnit XML (`report.py`) | Rendered in headless Chrome and inspected; no network requests |
-| Scheduler simulator (`sim.py`) | Deterministic; used for samples and tests |
-| Agent timestamp reconstruction (`agent/src/timebase.h`) | Host C unit test `make -C agent test`, including a regression case that fails against the first draft's logic |
-| Dev environment | WSL2 Ubuntu 24.04 on the Acer Nitro 5; nested KVM works (`KVM_CREATE_VM` succeeds). See `docs/m0-findings.md` §1 |
+| Toolchain | `qcc` builds the agent, the four demo programs and `examples/m0` with `-Wall -Wextra -Werror` |
+| Agent `tiktik-agent` (`info`, `parse`, `capture`) | Runs on the target. Output equals QNX's own `traceprinter` record for record: 6,811/6,811 (block10) and 16,445/16,445 (sem-lock demo), time error 0 ns. `scripts/check_agent_vs_traceprinter.py` |
+| Shared sync object identity | Agent resolves shared-memory addresses with `DCMD_PROC_MAPINFO`; one semaphore shows as one `shm:` object in every process |
+| `tiktik doctor` | All 7 checks pass against the target |
+| `tiktik run --bug sem-lock` | 3/3 runs: "unbounded priority inversion", brake_ctrl waited 25–41 ms on diag_logger's semaphore while telemetry ran |
+| `tiktik run --bug none` | 4/5 back-to-back runs pass all five contracts; 1 run failed sensor-period on timer jitter (see gaps) |
+| `tiktik run --bug fixed-prio` | 1/1: "server without priority inheritance" (status_srv stuck at prio 10) |
+| `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
+| Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
+| Host engine | `cd host && pytest -q` → 50 pass (44 original + 6 regression tests from bugs found on the target). `make -C agent test` passes |
 
-`cd host && pytest -q` → 44 tests pass (re-run on 2026-11-10 in WSL2, Python 3.12.3). `scripts/demo.sh sim` → sem-lock 4 fail / 1 pass, none 5 pass. `make -C agent test` → pass.
+## Bugs the target exposed (all fixed, each with a regression test or a measurement)
 
-## Checked against the QNX 8.0 documentation, NOT compiled or run
+1. Demo CPU-burn loop polled `clock_gettime(CLOCK_THREAD_CPUTIME_ID)`, a kernel call on QNX: 3.1 million trace events dropped in 4 s, so every demo run would have been INCONCLUSIVE. Now a calibrated loop with no kernel calls.
+2. `REC_MESSAGE`'s pid is the receiver, not the sender; the draft agent labelled it `from_pid`. Host now pairs receive and send by `rcvid`.
+3. Three thread states (`THTRACEBUFFER`, `THMUON_MUTEX`, `THSEND_NOTIFY`) were not registered; blocked threads looked RUNNING. All 8.0 blocking states are registered now.
+4. `libtraceparser.so` is not in the target image: agent now links it statically.
+5. `host/tiktik/target.py` had a syntax error: `tiktik doctor` and `tiktik run` crashed on import. No test imported the module.
+6. Shared semaphore had a different address per process (ASLR): holder unidentified.
+7. Demo relied on sub-tick timing; QNX timers fire on the 1 ms tick, so the seeded inversion never happened on the target.
+8. Blame and the inversion contract counted work and idle time on other CPUs.
+9. Deploying right after a run failed (`dest open ... Failure`); deploy now uploads to a staging directory and renames.
+10. Spin calibration over 0.3 ms missed the clock-tick cost (~20 % under nested virtualization).
 
-The QNX licence was requested on 2026-11-10 and has not been issued yet, so no `qcc`, no headers, no target. Every QNX API the agent and demo use was checked against the SDP 8.0 online documentation instead; the evidence table is in `docs/m0-findings.md` §4.
+## Known gaps
 
-| Piece | Risk | First thing to do |
-|---|---|---|
-| `agent/src/tiktik_agent.c` | **High until compiled.** Callback signature, registrations and event layouts now follow the documentation. 6 `VERIFY` tags remain, each a question the docs leave open (COMM pid direction, KERCALL64 word order, user-string location, `num_cpu`, tracelogger `-n` limit). Syntax-checked with host gcc against throwaway stub headers only. | `make -C agent` with `qcc`; then `tiktik-agent parse` on a hand capture and diff against `traceprinter` |
-| `examples/brake-by-wire/src/*.c` | Medium. All message-passing signatures match the 8.0 docs; `thread_setup()` now checks every call. One `VERIFY`: CPU-time clock resolution for 10 µs bursts. | Compile, run, confirm the four threads appear in `pidin` with the right names and priorities |
-| `examples/m0/` (`hello`, `block10`) | Low. New M0 programs; `block10` gives a known ~8 ms mutex block per round. | Build and run first on the target |
-| `host/tiktik/target.py`, CLI `run` and `doctor` | Medium. ssh/scp plumbing never exercised. | `tiktik doctor` against the QEMU image |
-| Timing of the seeded bugs on a real target | Medium. Phases are tuned in the simulator; QEMU under nested virtualization may need wider margins. | Run each bug 10 times; adjust burst lengths |
-
-## Changes made this session from documentation evidence
-
-- Agent registers one callback per event instead of ranges, so nothing depends on the numeric order of event codes.
-- Agent also registers the `_NTO_TRACE_KERCALL64` form of the sync calls. On a 64-bit target the first draft probably never saw a mutex or semaphore event.
-- Agent counts `_NTO_TRACE_CONTROLDROPPED` (and events it cannot time) into `end.dropped`; it no longer prints `dropped: 0` unconditionally.
-- Timestamp rebuild handles out-of-order events around a 32-bit rollover (first draft could jump +2^32 cycles).
-- `THWAITPAGE` state added; process names copied into a bounded buffer before `basename()`.
-- New `tiktik-agent parse <file.kev>` so the agent can be diffed against `traceprinter` on the same capture.
-
-## Known gaps against the PRD
-
-- No `/proc` snapshot in the agent. The docs say `_NTO_TRACE_START` emits process names and thread IDs at trace start; whether thread names of already-running threads appear is unconfirmed. If not, `tiktik run` cannot name the demo threads until the snapshot exists.
-- `tracelogger` default iterations limit (`-n 32`) may end a busy capture early; unconfirmed.
-- Agent drives `tracelogger` through `system()`; direct `TraceEvent()` control and filtering are not implemented.
-- A thread whose priority is boosted while it is already running on another CPU produces no event, so the model keeps its old priority for that interval.
-- Not started: resource manager (`/dev/tiktik`), AI `explain` / `draft`, MCP server, codelab, `tiktik explain`, host-side `traceprinter` fallback parser, real samples.
-- Demo contract limits differ slightly from the PRD example (`ctrl-blocked` is 1 ms, period contract is on the sensor).
-- `pip install` warns that `project.license` as a TOML table is deprecated (setuptools drops it on 2027-02-18) and that `tiktik.templates` is not listed in `packages`. Harmless for the hackathon.
+- **Timer jitter on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing. The demo's sensor-period jitter is 1 ms (500 µs on hardware), and 1 in 5 `none` runs still failed it. Before recording: quiet host, 10-run soak.
+- **Blame for period misses is weak**: a late timer pulse (sensor waiting in RECEIVE) gets attributed to the longest normal wait in the window ("bounded blocking"). Same weak label for hog's small brake-latency miss. Needs a `late_activation` rule in `blame.py`.
+- `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
+- `tiktik-agent parse` on an old `.kev` whose processes have exited shows shared objects as addresses again.
+- Agent drives `tracelogger` through `system()`; no `TraceEvent()` filtering yet, so a workload with many kernel calls could still drop events (dropped events make a pass INCONCLUSIVE, so this cannot cause a false pass).
+- Not started (M1–M4): resource manager (`/dev/tiktik`), AI `explain`/`draft`, MCP server, codelab, host-side traceprinter fallback parser.
+- The QNX Software Center command-line client failed to log in with correct credentials; the GUI worked (m0-findings §3). Ask in Discord if CLI installs are needed.
+- `pip install` setuptools deprecation warnings (licence table, templates package); harmless.
+- No public GitHub repo yet; required for submission.
 
 ## Where things are
 
-- Repo: `~/tiktik` inside WSL Ubuntu (`\\wsl$\Ubuntu\home\yuan\tiktik` from Windows). Host venv: `~/tiktik/.venv`.
+- Repo: `~/tiktik` in WSL Ubuntu (`\\wsl$\Ubuntu\home\yuan\tiktik`). Host venv: `~/tiktik/.venv`.
+- SDP: `~/qnx800` (`source ~/qnx800/qnxsdp-env.sh`). Software Center: `~/qnx/qnxsoftwarecenter`.
+- Target image: `~/qnx-images/qemu`. Start: `cd ~/qnx-images/qemu && mkqnximage --run=-h`; IP: `mkqnximage --getip`; stop: `mkqnximage --stop`. If networking fails after a WSL restart: `sudo virsh net-start default`.
+- Scratch captures from this session: `~/m0work` (not in the repo).
 - An old copy remains at `C:\Users\Yuan\documents\qnx hackathon\tiktik`; do not edit it.
 
-## Next steps (Milestone 0, in order)
+## Next steps
 
-1. Licence: accept and deploy it in the myQNX License Manager when it arrives; download QNX Software Center for Linux.
-2. Install the Software Center and SDP 8.0 into `~/qnx800` (commands in the session log and `docs/m0-findings.md` §3).
-3. `source ~/qnx800/qnxsdp-env.sh && qcc` → expect `cc: no files to process`.
-4. Build a QEMU image with `mkqnximage --type=qemu --arch=x86_64` in `~/qnx-images/qemu`; boot headless; `ssh root@$(mkqnximage --getip)`.
-5. Work through the on-target checklist in `docs/m0-findings.md` §4.
-6. Compile the agent with `-Wall -Wextra -Werror`; resolve the remaining `VERIFY` tags; diff `tiktik-agent parse` against `traceprinter`.
-7. `tiktik doctor`, then `tiktik run --bug sem-lock` and `--bug none`; save captures in `samples/qnx/`; mark the mapping rows in `docs/events.md` as confirmed.
+Milestone 0 is done (step 7 passes on the target). The plan is behind the PRD dates; submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
+
+1. Create the public GitHub repo (new repo, Apache-2.0 visible in About) and push. Needs your go-ahead.
+2. `late_activation` blame rule for period misses (M3 quality).
+3. Report polish with real captures; README screenshots from `samples/qnx`.
+4. 10-run soak on a quiet host; then record the video (M6).
+5. Codelab "Catch your first priority inversion on QNX 8.0" (bonus prize) using the real block10 and demo captures.
+6. If time remains: `/dev/tiktik` resource manager or MCP server (cut order in PRD §10).
