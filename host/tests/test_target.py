@@ -56,3 +56,24 @@ def test_push_reports_the_scp_error(monkeypatch, tmp_path):
         assert "Failure" in str(exc)
     else:
         raise AssertionError("push did not fail")
+
+
+def test_keep_with_a_gz_name_saves_a_gzipped_capture(monkeypatch, tmp_path):
+    """Regression (session 5): `tiktik run --keep x.ndjson.gz` wrote plain NDJSON to a .gz name,
+    then reading it back failed with "Not a gzipped file", so the run ended in an error."""
+    line = b"{\"t\": 1, \"kind\": \"meta\"}\n"
+
+    def fake_run(cmd, stdout=None, **kwargs):
+        stdout.write(line)
+        return subprocess.CompletedProcess(cmd, 0, stdout=None, stderr=b"")
+
+    t = _target(monkeypatch, [])
+    monkeypatch.setattr(target_mod.subprocess, "run", fake_run)
+    out = tmp_path / "cap.ndjson.gz"
+    t.capture(5_000_000_000, out)
+    import gzip
+    assert gzip.open(out).read() == line
+    assert not (tmp_path / "cap.ndjson").exists()
+    plain = tmp_path / "cap.ndjson"
+    t.capture(5_000_000_000, plain)
+    assert plain.read_bytes() == line

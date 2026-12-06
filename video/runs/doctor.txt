@@ -1,0 +1,7 @@
+ ✓ qcc on PATH
+ ✓ ssh on PATH
+ ✓ target address resolved: 192.168.122.123
+ ✓ target answers: QNX tiktik-qemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+ ✓ logged in as root (needed for tracing)
+ ✓ tracelogger present on target
+ ✓ agent present at /data/tiktik/tiktik-agent

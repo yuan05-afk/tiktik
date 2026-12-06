@@ -1,0 +1,14 @@
+deploy examples/brake-by-wire/build/x86_64/ → /data/tiktik/demo/
+deploy agent/build/x86_64/ → /data/tiktik/
+start  /data/tiktik/demo/run.sh
+capture 5.00 s
+tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 31,574 events · 0 dropped
+
+ ✓ brake-latency     715 µs worst           limit 2.00 ms
+ ✓ sensor-period     4.48 ms worst gap      limit 5.00 ms ± 1.00 ms
+ ✓ no-inversion      0 ns worst             limit 200 µs
+ ✓ ctrl-blocked      252 µs worst           limit 1.00 ms
+ ✓ telemetry-budget  28 %                   limit 40 %
+
+5 pass · durations are indicative on a virtual target
+report: video/runs/none.html

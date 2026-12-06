@@ -1,0 +1,22 @@
+deploy examples/brake-by-wire/build/x86_64/ → /data/tiktik/demo/
+deploy agent/build/x86_64/ → /data/tiktik/
+start  /data/tiktik/demo/run.sh
+capture 5.00 s
+tiktik · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 36,607 events · 0 dropped
+
+ ✗ brake-latency     24.68 ms worst         limit 2.00 ms   (22 of 868 samples)
+ ✗ sensor-period     30.13 ms worst gap     limit 5.00 ms ± 1.00 ms   (22 of 780 samples)
+ ✗ no-inversion      23.92 ms worst         limit 200 µs   (22 of 890 samples)
+ ✗ ctrl-blocked      24.31 ms worst         limit 1.00 ms   (22 of 890 samples)
+ ✓ telemetry-budget  28 %                   limit 40 %
+
+✗ brake-latency — unbounded priority inversion
+  brake_ctrl/ctrl_loop (prio 45) waited 24.31 ms on a semaphore held by diag_logger/main (prio 10). 
+While it waited, telemetry/compress (prio 20) ran for 23.69 ms and kept the holder off the CPU. A 
+semaphore has no owner, so the kernel could not boost the holder's priority. Likely fix: Guard this 
+data with a mutex instead of a semaphore. QNX mutexes use priority inheritance by default; a 
+semaphore has no owner to boost.
+  Same root cause: sensor-period, no-inversion, ctrl-blocked
+
+1 pass, 4 fail · durations are indicative on a virtual target
+report: video/runs/sem-lock.html

@@ -5,8 +5,10 @@ Exercised against a QNX 8.0 QEMU x86_64 target (tiktik doctor, tiktik run).
 
 from __future__ import annotations
 
+import gzip
 import os
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -74,11 +76,19 @@ class Target:
     def capture(self, duration_ns: int, out_path: Path) -> None:
         ms = max(1, duration_ns // 1_000_000)
         cmd = f"{shlex.quote(self.cfg.agent_path)} capture --duration {ms}"
+        # The agent streams plain NDJSON. A .gz name is compressed afterwards, because
+        # readers choose gzip by the suffix (read_records).
+        gz = out_path.suffix == ".gz"
+        raw = out_path.with_suffix("") if gz else out_path
         try:
-            with open(out_path, "wb") as fh:
+            with open(raw, "wb") as fh:
                 proc = subprocess.run(["ssh", *_SSH_OPTS, self.dest, cmd], stdout=fh,
                                       stderr=subprocess.PIPE, timeout=ms / 1000 + 60)
         except subprocess.TimeoutExpired as exc:
             raise TargetError("capture timed out") from exc
         if proc.returncode != 0:
             raise TargetError(f"tiktik-agent failed: {proc.stderr.decode(errors='replace').strip()}")
+        if gz:
+            with open(raw, "rb") as src, gzip.open(out_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            raw.unlink()

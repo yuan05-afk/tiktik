@@ -55,6 +55,10 @@ Found in session 5 on the first live model runs (each fixed with a regression te
 17. The grounding check compared durations as text, so a correct "6 ms" was rejected against evidence "6.00 ms". Durations now compare as exact values ("6 ms" = "6.00 ms" = "6000 µs"; "39 ms" against "39.03 ms" is still rejected).
 18. The model suggested `MutexCreate`, which QNX 8.0 does not have, and the guard let it through. API-like names must now be in `KNOWN_APIS` (`host/tiktik/explain.py`), every entry checked against the SDP 8.0 headers. The prompt also says when not to call something an inversion, that `ThreadCtl` does not set priority and that `SCHED_RR` never helps a lower priority (all three errors appeared in live output). Draft no longer swaps an unknown thread for an unrelated one.
 
+19. `tiktik run --keep x.ndjson.gz` wrote plain NDJSON under a `.gz` name, then failed reading it back ("Not a gzipped file"). Found on the film's capture day; the capture is now gzipped when the name ends in `.gz`. Regression test in `tests/test_target.py`.
+
+Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7; `--bug sem-lock` 4 fail, brake-latency 24.68 ms worst, unbounded priority inversion, 36,607 events, 0 dropped; `--bug none` 5/5 pass, brake-latency 715 µs; agent vs `traceprinter` on a fresh 2 s capture: 13,026 of 13,026 records match, 0 ns.
+
 ## Known gaps
 
 - **Timing noise on this QEMU setup** (Hyper-V + WSL2 + KVM): the 5 ms sensor pulse arrived up to ~1.7 ms off schedule with nothing competing, and the kernel clock tick occasionally takes ~0.4 ms. The demo's sensor-period jitter is 1 ms (500 µs on hardware). About 1 in 10 healthy runs still misses one contract by a few hundred µs; Tiktik labels these honestly (late wake-up, kernel held the CPU). For the video: record a few green runs and pick one; do not edit outputs.
