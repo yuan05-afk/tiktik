@@ -247,3 +247,14 @@ def test_long_starvation_inside_a_late_cycle_is_still_starvation():
     b = r.violations[0].blame
     assert b["classification"] == "cpu_starvation_by_higher_priority"
     assert b["interference"][0]["thread"] == "bg/lo"
+
+
+def test_thread_table_uses_the_priority_a_thread_ran_at():
+    """Regression (M0): QNX names threads without a priority, so tiktik_list_threads showed
+    telemetry/compress as prio 0 to a coding agent."""
+    from tiktik.engine import analyse
+    recs = [{"k": "meta", "os": "QNX"}, {"k": "thr", "pid": 30, "tid": 1, "pname": "telemetry", "tname": "compress"},
+            ev(0, "THREAD", "THRUNNING", 30, 1, 20), ev(3 * MS, "THREAD", "THRECEIVE", 30, 1, 20),
+            ev(4 * MS, "THREAD", "THRUNNING", 30, 1, 20), ev(5 * MS, "THREAD", "THRECEIVE", 30, 1, 20)]
+    row = next(t for t in analyse(recs, make_config())["threads"] if t["thread"] == "telemetry/compress")
+    assert row["prio"] == 20

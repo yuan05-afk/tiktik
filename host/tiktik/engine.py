@@ -41,8 +41,16 @@ def analyse(records: Iterable[dict], config: Config, source: str = "") -> dict:
 def _thread_table(model: Model, capture_ns: int) -> list[dict]:
     rows = []
     for key, info in sorted(model.threads.items()):
-        ran = sum(iv.length for iv in model.intervals.get(key, []) if iv.state == "RUNNING")
-        rows.append({"thread": info.name, "pid": key[0], "tid": key[1], "prio": info.prio,
+        runs = [iv for iv in model.intervals.get(key, []) if iv.state == "RUNNING"]
+        ran = sum(iv.length for iv in runs)
+        # On QNX the thread-name event carries no priority; use the one it mostly ran at.
+        prio = info.prio
+        if not prio and runs:
+            by_prio: dict[int, int] = {}
+            for iv in runs:
+                by_prio[iv.prio] = by_prio.get(iv.prio, 0) + iv.length
+            prio = max(by_prio, key=by_prio.get)
+        rows.append({"thread": info.name, "pid": key[0], "tid": key[1], "prio": prio,
                      "cpu_pct": round(100 * ran / capture_ns, 2) if capture_ns else 0})
     return rows
 
