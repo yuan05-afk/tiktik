@@ -1,47 +1,57 @@
-# Script draft v2, storyline A "The 25 ms bar" (not voiced)
+# Script v3, storyline A "The 24 ms bar", Mars cold open (voice not generated yet)
 
-v2 (2026-12-07): beat 4 names the resource manager and the kernel trace API, now built; beat 5 uses QNX's own network stack (`examples/qnx-services`) instead of the demo's `hog` bug, to show Tiktik on code it did not write.
+v3 (2026-12-07): a cold open on Mars Pathfinder (1997), the best-known priority inversion, which has the same shape as the demo's bug and the same fix. The film opens on Mars and closes on "caught on the ground". Every number is now pinned to committed evidence, so capture day cannot contradict the voice:
 
-**One metric carries the film:** the worst brake latency (pedal_sample → brake_cmd_out). The bar on screen is that span, from the same run the voice quotes. `{LAT_BUG}`, `{LAT_FIX}` and the other `{…}` values are filled from the capture-day runs in `video/runs/`. Current sample values are given in brackets for scale only.
+| Number in the voice | Source (committed) |
+|---|---|
+| twenty-four ms, 594 µs, 4 failing → 5 passing, 36 s | `docs/agent-loop.md` (2026-12-06 recorded agent session on the target) |
+| 19,371 events, not one different | `video/runs/check-traceevent-result.txt` |
+| 40 million dropped vs none | `docs/m0-findings.md` §6 (kernel-call storm) |
+| network stack starved for over two seconds | `samples/qnx-services/run-hog-high.txt` (2.32 s) |
 
-About 325 words. At 2.5 words/s plus designed pauses this is about 2:25–2:30.
+The terminal and report shots in beats 3–4 must come from the agent session's first run (24.36 ms) or carry a small label naming their run, so no on-screen number disagrees with the voice.
 
-| # | Time | Picture | Voice | Words |
-|---|---|---|---|---|
-| 1 | 0:00–0:12 | Flat paper ground. One bar draws left to right, labelled `brake-latency`; a thin tick at 2 ms; the bar runs on to `{LAT_BUG}` [25.96 ms] | "{LAT_BUG_WORDS}. That's how late a brake command was, on a QNX 8.0 system with a deadline of two." | 19 |
-| 2 | 0:12–0:25 | Two lanes appear above the bar: brake_ctrl prio 45 (blocked, accent), diag_logger prio 10 (ready, hatched) | "The controller ran at priority forty-five. The thread it was waiting for ran at priority ten. Every functional test still passed. This kind of bug, a priority inversion, once kept a spacecraft on Mars resetting itself." | 36 |
-| 3 | 0:25–0:45 | Camera pulls back: the lanes are the report's timeline; the blame chain rises above them. Word "Tiktik" set on the report masthead | "This is Tiktik: unit tests for deadlines on QNX. You write the deadline as a contract. Tiktik reads the kernel trace and tells you who made you late. The controller waited on a semaphore held by the logger, while telemetry, at priority twenty, kept the logger off the CPU. A semaphore has no owner, so the kernel could not boost it." | 62 |
-| 4 | 0:45–1:05 | Pull back again: the report came from a terminal (`tiktik run --bug sem-lock`, real output re-typeset, `via /dev/tiktik` line visible), beside the target's `cat /dev/tiktik/status` | "Every number comes from the kernel. One command deploys to a QNX 8.0 target, where Tiktik runs as a resource manager, drives the kernel trace API, and checks every contract. And it decodes the trace exactly as QNX's own tools do: {EVENTS_WORDS} events, not one different." | 47 |
-| 5 | 1:05–1:25 | `examples/qnx-services/tiktik.yaml` (three contracts on `io-sock/*`), then the `hog-high` report: CPU starvation, `io-sock` prio 21 vs `sh` prio 30, 2.32 s | "And it works on code it didn't write. Here the contracts are on QNX's own network stack. Put a busy loop above it, and Tiktik shows the stack waiting two seconds for a CPU, and names the loop. If a trace drops events, it's never a pass." | 45 |
-| 6 | 1:25–1:55 | One line on a flat page: "make the timing contracts pass". The agent's real tool calls tick by (sped up, labelled ×N, running clock): run → 4 red, get_blame, edit `common.h` (3-line diff), build_deploy, run | "Then I gave the bug to an AI coding agent, with one instruction: make the timing contracts pass. No shell, only Tiktik's tools on the target. It ran the contracts, read the blame chain, swapped the semaphore for a mutex that inherits priority, rebuilt, redeployed, and ran them again." | 49 |
-| 7 | 1:55–2:10 | Back to the opening bar. It shrinks from `{LAT_BUG}` to `{LAT_FIX}`, well inside the 2 ms tick. Contract table: 5 of 5 pass | "{LAT_BUG_WORDS} became {LAT_FIX_WORDS}. Five contracts, five passes. The agent didn't guess that its fix worked. It measured it, on QNX." | 22 |
-| 8 | 2:10–2:25 | Pipeline figure builds in three steps; then the codelab page | "A model can explain a finding, but it never decides one: every name and number it writes is checked against the trace. Tiktik is open source, with a step-by-step codelab for anyone with the free QNX licence." | 38 |
-| 9 | 2:25–2:30 | End card: "Tiktik. Deadlines, tested." github.com/yuan05-afk/tiktik · Yuan Andrei C. Mariano · QNX Global Hackathon | "Tiktik. Deadlines, tested." | 3 |
+**One metric carries the film:** the worst brake latency (pedal_sample → brake_cmd_out). The bar is that span: 24.36 ms against a 2 ms tick, shrinking to 594 µs in beat 7.
 
-ElevenLabs text notes: write "QNX" as "cue-nix" and "Tiktik" as "Tick-tick" in the voice text only; captions keep the real spelling. Spell units out ("milliseconds").
+About 400 words of voice. Harvester's Brian read 405 words in 150 s (2.7 words/s), so expect about 2:30 of voice and 2:40 of film, under the 3:00 limit.
+
+| # | Time (est.) | Picture | Voice |
+|---|---|---|---|
+| 1 | 0:00–0:16 | Cold open. Flat paper ground, small caption "Mars Pathfinder, 1997". Three lanes drawn as an illustration (labelled so): *low* holds a lock (hatched), *high* waits (accent), *medium* runs and keeps *low* off the CPU. A small reset counter ticks. | "In 1997, a spacecraft on Mars began resetting itself, again and again. Nothing was broken. A low-priority task held a lock. A high-priority task waited for it. And a task in the middle kept the first one off the CPU." |
+| 2 | 0:16–0:28 | Match cut: the same three lanes, relabelled from real data: diag_logger prio 10, brake_ctrl prio 45, telemetry prio 20. Below them the bar draws to 24.36 ms past the 2 ms tick. Small "QNX 8.0 · QEMU, durations indicative". | "Today, on QNX 8, I wrote the same bug into a brake-by-wire demo. The brake command is due in two milliseconds. It leaves after twenty-four. Nothing crashes. And nothing tells you why." |
+| 3 | 0:28–0:55 | Pull back: the lanes are the report's timeline; the blame chain rises above them; "Tiktik" on the report masthead. | "This is Tiktik: unit tests for deadlines on QNX. You write the deadline as a contract. Tiktik reads the kernel's own trace, and tells you who made you late. The brake controller, at priority forty-five, waited on a semaphore held by the logger, at priority ten, while telemetry, at twenty, kept the logger off the CPU. A semaphore has no owner, so the kernel could not boost it. Mars, all over again." |
+| 4 | 0:55–1:20 | The terminal (`tiktik run`, `via /dev/tiktik` visible) beside the target's `cat /dev/tiktik/status`; then the traceprinter check line; then two drop counters: 40,400,000 vs 0. | "Every number comes from the kernel. One command deploys to the target, where Tiktik runs as a QNX resource manager and drives the kernel trace API. It decodes the trace exactly as QNX's own tools do: 19,371 events, not one different. And on a system flooded with kernel calls, where plain tracing dropped forty million events, Tiktik's filtered trace dropped none." |
+| 5 | 1:20–1:38 | `examples/qnx-services/tiktik.yaml` (contracts on `io-sock/*`), then the `hog-high` finding: io-sock prio 21 ready, `sh` prio 30 running, 2.32 s. | "It works on code it didn't write, too. Point it at QNX's own network stack, run a busy loop above it, and Tiktik shows the stack starved of the CPU for over two seconds, and names the loop. If a trace drops events, it never calls that a pass." |
+| 6 | 1:38–2:00 | One line on a flat page: "make the timing contracts pass". The agent's real tool calls tick by (sped up, labelled, running clock): run → 4 red, get_blame, edit `common.h` (3-line diff), build_deploy, run. | "Then I gave the brake bug to an AI coding agent, with one instruction: make the timing contracts pass. No shell. Only Tiktik's tools, on the target. It ran the contracts, read the blame chain, swapped the semaphore for a mutex that inherits priority, rebuilt, redeployed, and ran them again." |
+| 7 | 2:00–2:18 | The opening bar shrinks from 24.36 ms to 594 µs, inside the tick. Table: 5 of 5 pass, clock stops at 36 s. Brief return of the Mars caption. | "Twenty-four milliseconds became five hundred ninety-four microseconds. Four failing contracts, five passing, in thirty-six seconds. It's the same fix engineers uploaded to Mars: priority inheritance. This time, it was caught, and fixed, on the ground." |
+| 8 | 2:18–2:34 | Pipeline figure builds in three steps; then the codelab page. | "A model can explain a finding, but it never decides one. Every name, number and API it writes is checked against the trace and the QNX headers. Tiktik is open source, with a step-by-step codelab for anyone with a free QNX licence." |
+| 9 | 2:34–2:40 | End card: "Tiktik. Deadlines, tested." github.com/yuan05-afk/tiktik · Yuan Andrei C. Mariano · QNX Global Hackathon | "Tiktik. Deadlines, tested." |
+
+The voice text sent to ElevenLabs is `video/voice/vo-v3.txt`: the same words with "QNX" written "Cue-nix", "Tiktik" written "Tick-tick", numbers and units spelled out, and a few delivery tags (`[serious]`, `[confident]`, `[curious]`, `[warmly]`) as in the Harvester voice. Captions keep the real spelling.
 
 ## Claims table
 
-| Line | Claim | Backed by |
+| Beat | Claim | Backed by |
 |---|---|---|
-| 1 | Brake command `{LAT_BUG}` late, deadline 2 ms | capture-day `tiktik run --bug sem-lock` output; `tiktik.yaml` brake-latency `max: 2ms` |
-| 2 | Controller prio 45, holder prio 10 | blame chain in the same run (sample: brake_ctrl/ctrl_loop prio 45, diag_logger/main prio 10) |
-| 2 | Every functional test still passed | **Needs evidence or rewording.** The demo has no functional test suite. Safe alternative: "The code compiles cleanly, and the lock still works." |
-| 2 | Priority inversion kept a spacecraft on Mars resetting itself | Mars Pathfinder, 1997 (public record); words only, no footage |
-| 3 | Waited on a semaphore held by the logger; telemetry prio 20 kept it off the CPU; a semaphore has no owner | blame explanation text of the same run (`host/tiktik/blame.py`) |
-| 4 | One command deploys, records a trace from the instrumented kernel, checks every contract | `tiktik run` (`host/tiktik/cli.py`, `target.py`) |
+| 1 | 1997, a spacecraft on Mars reset repeatedly; low-priority task held a lock, high-priority waited, medium kept low off the CPU | Mars Pathfinder, public record (Glenn Reeves, JPL, "What really happened on Mars?", 1997). Illustration, labelled as such; no NASA footage or logos |
+| 2 | Same bug in a brake-by-wire demo on QNX 8; due in 2 ms, leaves after 24 | `examples/brake-by-wire` `--bug sem-lock`; `tiktik.yaml` `max: 2ms`; 24.36 ms in `docs/agent-loop.md` |
+| 2 | Nothing crashes; nothing tells you why | the demo keeps running in `sem-lock`; it prints no diagnosis |
+| 3 | prio 45 controller waited on a semaphore held by prio 10 logger; telemetry prio 20 kept it off the CPU; a semaphore has no owner | blame chain of the same run (`docs/agent-loop.md`, `host/tiktik/blame.py`) |
 | 4 | Runs as a resource manager, drives the kernel trace API | `agent/src/resmgr.c` `serve()`, `agent/src/tracectl.c` `trace_begin()`; `via /dev/tiktik` in `video/runs/run-*.txt` |
-| 4 | Decodes the trace exactly as QNX's tools do, `{EVENTS}` events | `scripts/check_agent_vs_traceprinter.py` re-run on the capture-day trace (TraceEvent capture: 19,371/19,371) |
-| 5 | Contracts on QNX's own network stack; a busy loop above it; stack waited two seconds for a CPU; the loop is named | `examples/qnx-services/tiktik.yaml`; `samples/qnx-services/run-hog-high.txt` (2.32 s, `sh` prio 30). Re-run on capture day |
-| 5 | Dropped events never pass | `docs/STATUS.md` rules; inconclusive exit code 2 |
-| 6 | One instruction, no shell, only Tiktik tools; ran, read blame, swapped for a mutex, rebuilt, redeployed, re-ran | capture-day agent-loop log (sample: `docs/agent-loop.md`) |
-| 7 | `{LAT_BUG}` → `{LAT_FIX}`, 5 of 5 pass | the agent's final `tiktik_run` output |
-| 8 | A model never decides a verdict; names and numbers checked | `host/tiktik/explain.py` `check_grounded`, `KNOWN_APIS` |
+| 4 | 19,371 events, not one different from QNX's tools | `video/runs/check-traceevent-result.txt` (`traceprinter` vs agent) |
+| 4 | Plain tracing dropped forty million, filtered dropped none | `docs/m0-findings.md` §6: 40.4 M dropped vs 0, same storm |
+| 5 | QNX's own network stack; busy loop above it; starved over two seconds; loop named | `examples/qnx-services/`; `samples/qnx-services/run-hog-high.txt` (2.32 s, `sh` prio 30) |
+| 5 | A trace with dropped events is never a pass | `host/tiktik/contracts.py` INCONCLUSIVE; exit code 2 |
+| 6 | One instruction, no shell, only Tiktik tools; the steps listed | `docs/agent-loop.md` |
+| 7 | 24 ms → 594 µs, 4 failing → 5 passing, 36 s | `docs/agent-loop.md` |
+| 7 | Same fix engineers uploaded to Mars: priority inheritance | Reeves 1997: JPL enabled priority inheritance on the mutex by uploading a patch |
+| 8 | Model never decides; names, numbers and APIs checked against the trace and the QNX headers | `host/tiktik/explain.py` `check_grounded`, `KNOWN_APIS`, `ARITY` (SDP 8.0 prototypes) |
 | 8 | Open source, codelab, free QNX licence | LICENSE (Apache-2.0); `codelab/`; QNX Everywhere non-commercial licence |
 
 ### Wording to avoid
 - Any brand name for the agent or model on screen or in the voice.
 - "Real-time guarantee", "certified", "safety-proven". Tiktik gives evidence; it certifies nothing.
-- Absolute timing claims without "on a virtual target" where durations are the point (add a small "QEMU, durations indicative" note on screen in beats 1 and 7).
+- Timing numbers without the small "QEMU, durations indicative" note on screen (beats 2 and 7).
+- NASA or JPL logos or footage; the Mars beat is a labelled illustration.
 - "Raspberry Pi" (never run on hardware).
 - Calling `io-sock` slow or buggy: the busy loop is ours and runs above it on purpose; the point is that Tiktik names it.
