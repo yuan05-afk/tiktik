@@ -157,8 +157,8 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 
 <strong>4. The healthy run, and on a phone</strong><br/>
 <img src="docs/img/report-pass.png" width="420" alt="Report for the healthy capture: verdict PASS, all five contracts within their limits" /><br/>
-<img src="docs/img/report-phone.png" width="190" alt="The same report on a phone" /><br/>
-<sub>The healthy build passes all five contracts, with the margin left on each. On a phone the report reflows and the timeline scrolls sideways instead of shrinking.</sub>
+<img src="docs/img/report-phone.png" width="190" alt="The sem-lock report on a phone" /><br/>
+<sub>The healthy build passes all five contracts, with the margin left on each. Below it, the failing <code>sem-lock</code> report on a phone: the layout reflows and the timeline scrolls sideways instead of shrinking.</sub>
 
 </td>
 </tr>
