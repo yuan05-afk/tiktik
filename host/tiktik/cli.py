@@ -10,6 +10,7 @@ from typing import Optional
 import typer
 from pydantic import ValidationError
 from rich.console import Console
+from rich.markup import escape as esc
 
 from . import __version__, sim
 from .config import Config, json_schema, load_config
@@ -40,9 +41,9 @@ def _load(path: Path) -> Config:
         console.print(f"[red]error:[/] {path} is not valid:")
         for err in exc.errors():
             loc = ".".join(str(p) for p in err["loc"])
-            console.print(f"  {loc}: {err['msg']}")
+            console.print(f"  {esc(loc)}: {esc(err['msg'])}")
     except Exception as exc:  # yaml syntax errors and the like
-        console.print(f"[red]error:[/] could not read {path}: {exc}")
+        console.print(f"[red]error:[/] could not read {path}: {esc(str(exc))}")
     raise typer.Exit(2)
 
 
@@ -67,13 +68,13 @@ def _print(result: dict) -> None:
     for c in result["contracts"]:
         icon, colour = _STYLE[c["status"]]
         if c["status"] == "ERROR":
-            detail = c["error"]
+            detail = esc(c["error"])
         else:
             detail = f"{c['measured']:<22} limit {c['limit']}"
             if c["status"] == "FAIL":
                 detail += f"   ({c['n_violations']} of {c['samples']} samples)"
             elif c["status"] == "INCONCLUSIVE":
-                detail += f"   {c['error']}"
+                detail += f"   {esc(c['error'])}"
         console.print(f" [{colour}]{icon}[/] {c['id']:<{width}}  {detail}")
     console.print()
     causes: dict[tuple, list] = {}
@@ -90,7 +91,7 @@ def _print(result: dict) -> None:
         title = v["blame"]["classification"].replace("_", " ") if v["blame"] else "limit exceeded"
         console.print(f"[red]✗[/] [bold]{c['id']}[/] — {title}")
         if v["explanation"]:
-            console.print(f"  {v['explanation']}")
+            console.print(f"  {esc(v['explanation'])}")
         if len(group) > 1:
             console.print(f"  [dim]Same root cause: {', '.join(g[0]['id'] for g in group[1:])}[/]")
         console.print()
@@ -110,7 +111,7 @@ def check(capture: Path = typer.Argument(..., help="Saved capture (.ndjson or .n
     try:
         result = analyse(read_records(capture), cfg, source=str(capture))
     except (OSError, ValueError) as exc:
-        console.print(f"[red]error:[/] {exc}")
+        console.print(f"[red]error:[/] {esc(str(exc))}")
         raise typer.Exit(2)
     _finish(result, report, json_out, junit)
 
@@ -128,7 +129,7 @@ def run(config: Path = ConfigOpt, report: Optional[Path] = typer.Option(Path("ti
     try:
         result = run_on_target(cfg, capture_path, bug=bug, log=console.print)
     except RunError as exc:
-        console.print(f"[red]error:[/] {exc}")
+        console.print(f"[red]error:[/] {esc(str(exc))}")
         raise typer.Exit(2)
     _finish(result, report, json_out, junit)
 
@@ -141,8 +142,8 @@ def doctor(config: Path = ConfigOpt) -> None:
     ok = True
     for passed, what, hint in doctor_checks(_load(config)):
         ok &= passed
-        console.print(f" [{'green' if passed else 'red'}]{'✓' if passed else '✗'}[/] {what}"
-                      + (f"\n     → {hint}" if hint and not passed else ""))
+        console.print(f" [{'green' if passed else 'red'}]{'✓' if passed else '✗'}[/] {esc(what)}"
+                      + (f"\n     → {esc(hint)}" if hint and not passed else ""))
     raise typer.Exit(0 if ok else 2)
 
 
@@ -154,7 +155,7 @@ def _result_from(path: Path, config: Path) -> dict:
     try:
         return analyse(read_records(path), cfg, source=str(path))
     except (OSError, ValueError) as exc:
-        console.print(f"[red]error:[/] {exc}")
+        console.print(f"[red]error:[/] {esc(str(exc))}")
         raise typer.Exit(2)
 
 
@@ -179,16 +180,16 @@ def explain(source: Path = typer.Argument(..., help="Capture (.ndjson[.gz]) or r
     for e in items:
         console.print(f"[red]✗[/] [bold]{', '.join(e.contract_ids)}[/] — {e.classification.replace('_', ' ')}")
         if e.ai:
-            console.print(f"  [bold]{e.ai['headline']}[/]")
+            console.print(f"  [bold]{esc(e.ai['headline'])}[/]")
             for label, key in (("What happened", "what_happened"), ("Why", "why"), ("Fix", "fix"),
                                ("Verify", "verify")):
-                console.print(f"  [cyan]{label}:[/] {e.ai[key]}")
+                console.print(f"  [cyan]{label}:[/] {esc(e.ai[key])}")
             console.print(f"  [dim]Written by {e.model} from the trace evidence; every thread and number "
                           "above was checked against the capture. The verdict itself is rule-based.[/]")
         else:
-            console.print(f"  {e.deterministic}")
+            console.print(f"  {esc(e.deterministic)}")
             if e.notice:
-                console.print(f"  [dim]{e.notice}[/]")
+                console.print(f"  [dim]{esc(e.notice)}[/]")
         console.print()
     if json_out:
         json_out.write_text(json.dumps([e.__dict__ for e in items], indent=1, ensure_ascii=False), encoding="utf-8")
@@ -211,27 +212,27 @@ def draft(requirement: str = typer.Argument(..., help='e.g. "the brake command m
         try:
             model = Model.build(read_records(capture))
         except (OSError, ValueError) as exc:
-            console.print(f"[red]error:[/] {exc}")
+            console.print(f"[red]error:[/] {esc(str(exc))}")
             raise typer.Exit(2)
     llm, why_off = get_llm()
     if llm is None:
-        console.print(f"[yellow]draft needs a language model:[/] {why_off}.")
+        console.print(f"[yellow]draft needs a language model:[/] {esc(why_off)}.")
         if model is not None:
             s = capture_summary(model)
             console.print("Names you can use in a contract written by hand:")
-            console.print("  threads: " + ", ".join(t["thread"] for t in s["threads"]))
-            console.print("  marks:   " + (", ".join(m["name"] for m in s["marks"]) or "none"))
+            console.print("  threads: " + esc(", ".join(t["thread"] for t in s["threads"])))
+            console.print("  marks:   " + (esc(", ".join(m["name"] for m in s["marks"])) or "none"))
         console.print("Contract reference: tiktik schema, or docs in README.md.")
         raise typer.Exit(2)
     d = draft_contract(requirement, llm, model, existing)
     if not d.ok:
-        console.print(f"[red]error:[/] no usable contract after {d.attempts} attempt(s): {d.error}")
+        console.print(f"[red]error:[/] no usable contract after {d.attempts} attempt(s): {esc(d.error)}")
         if d.yaml_text:
-            console.print(f"[dim]last proposal:[/]\n{d.yaml_text}")
+            console.print(f"[dim]last proposal:[/]\n{esc(d.yaml_text)}")
         raise typer.Exit(2)
-    console.print(d.yaml_text)
+    console.print(esc(d.yaml_text))
     for a in d.assumptions:
-        console.print(f"  [dim]assumption: {a}[/]")
+        console.print(f"  [dim]assumption: {esc(a)}[/]")
     if d.verdict:
         icon, colour = _STYLE[d.verdict["status"]]
         console.print(f" [{colour}]{icon}[/] on {capture}: {d.verdict['measured']}, limit {d.verdict['limit']}"
@@ -243,7 +244,7 @@ def draft(requirement: str = typer.Argument(..., help='e.g. "the brake command m
         try:
             append_to_file(config, d.contract)
         except Exception as exc:
-            console.print(f"[red]error:[/] could not add it to {config}: {exc}")
+            console.print(f"[red]error:[/] could not add it to {config}: {esc(str(exc))}")
             raise typer.Exit(2)
         console.print(f"added to {config}")
 
@@ -254,7 +255,7 @@ def mcp() -> None:
     try:
         from .mcp_server import main
     except ImportError:
-        console.print("[red]error:[/] the MCP server needs the mcp package: pip install -e 'host[mcp]'")
+        console.print("[red]error:[/] the MCP server needs the mcp package: " + esc("pip install -e 'host[mcp]'"))
         raise typer.Exit(2)
 
     main()
@@ -268,7 +269,7 @@ def simulate(out: Path = typer.Option(..., "--out", "-o", help="Where to write t
     try:
         records = sim.brake_by_wire(bug, parse_duration(duration), seed)
     except ValueError as exc:
-        console.print(f"[red]error:[/] {exc}")
+        console.print(f"[red]error:[/] {esc(str(exc))}")
         raise typer.Exit(2)
     sim.write_ndjson(records, out)
     console.print(f"wrote {len(records):,} records to {out} (simulated, not from a QNX target)")

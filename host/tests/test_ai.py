@@ -140,3 +140,16 @@ def test_append_restores_the_file_when_contracts_is_not_last(tmp_path):
 def test_config_accepts_build_commands():
     cfg = make_config()
     assert cfg.build == []
+
+
+def test_cli_hints_keep_their_square_brackets(monkeypatch, tmp_path):
+    # Regression: rich read "[ai]" in "pip install -e host[ai]" as markup and printed host.
+    from typer.testing import CliRunner
+
+    from tiktik import ai
+    from tiktik.cli import app
+
+    monkeypatch.setattr(ai, "get_llm", lambda: (None, "the anthropic package is not installed (pip install -e host[ai])"))
+    res = CliRunner().invoke(app, ["draft", "anything", "-c", str(tmp_path / "none.yaml")])
+    assert res.exit_code == 2
+    assert "host[ai]" in res.output
