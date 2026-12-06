@@ -10,8 +10,8 @@
   "virtual": true,
   "source": "target",
   "capture": "192.168.122.123 (live)",
-  "capture_ns": 5000436781,
-  "events": 31574,
+  "capture_ns": 5001057029,
+  "events": 37394,
   "dropped": 0
  },
  "threads": [
@@ -20,14 +20,14 @@
    "pid": 1,
    "tid": 1,
    "prio": 0,
-   "cpu_pct": 83.16
+   "cpu_pct": 80.28
   },
   {
    "thread": "procnto-smp-instr/idle_cpu_1",
    "pid": 1,
    "tid": 2,
    "prio": 0,
-   "cpu_pct": 99.79
+   "cpu_pct": 99.8
   },
   {
    "thread": "procnto-smp-instr/ipi_cpu_0",
@@ -41,21 +41,21 @@
    "pid": 1,
    "tid": 4,
    "prio": 255,
-   "cpu_pct": 0.0
+   "cpu_pct": 0.01
   },
   {
    "thread": "procnto-smp-instr/clock_cpu_0",
    "pid": 1,
    "tid": 5,
    "prio": 254,
-   "cpu_pct": 0.51
+   "cpu_pct": 0.57
   },
   {
    "thread": "procnto-smp-instr/clock_cpu_1",
    "pid": 1,
    "tid": 6,
    "prio": 254,
-   "cpu_pct": 0.03
+   "cpu_pct": 0.02
   },
   {
    "thread": "procnto-smp-instr/sched_sporadic",
@@ -89,22 +89,22 @@
    "thread": "procnto-smp-instr/proc_pool_thread",
    "pid": 1,
    "tid": 11,
-   "prio": 0,
-   "cpu_pct": 0.0
+   "prio": 10,
+   "cpu_pct": 0.1
   },
   {
    "thread": "procnto-smp-instr/proc_pool_thread",
    "pid": 1,
    "tid": 12,
    "prio": 10,
-   "cpu_pct": 0.11
+   "cpu_pct": 0.02
   },
   {
    "thread": "procnto-smp-instr/proc_pool_thread",
    "pid": 1,
    "tid": 13,
-   "prio": 10,
-   "cpu_pct": 0.03
+   "prio": 0,
+   "cpu_pct": 0.0
   },
   {
    "thread": "procnto-smp-instr/proc_pool_thread",
@@ -230,7 +230,7 @@
    "pid": 65544,
    "tid": 2,
    "prio": 21,
-   "cpu_pct": 0.09
+   "cpu_pct": 0.08
   },
   {
    "thread": "devb-eide/tid3",
@@ -244,7 +244,7 @@
    "pid": 65544,
    "tid": 4,
    "prio": 21,
-   "cpu_pct": 0.01
+   "cpu_pct": 0.0
   },
   {
    "thread": "devb-eide/tid5",
@@ -258,7 +258,7 @@
    "pid": 65544,
    "tid": 6,
    "prio": 21,
-   "cpu_pct": 0.0
+   "cpu_pct": 0.01
   },
   {
    "thread": "devb-eide/fsnotify_flusher",
@@ -313,8 +313,8 @@
    "thread": "devb-eide/fsys_resmgr",
    "pid": 65544,
    "tid": 14,
-   "prio": 21,
-   "cpu_pct": 0.01
+   "prio": 0,
+   "cpu_pct": 0.0
   },
   {
    "thread": "devb-eide/fsys_resmgr",
@@ -327,7 +327,7 @@
    "thread": "devb-eide/fsys_resmgr",
    "pid": 65544,
    "tid": 16,
-   "prio": 0,
+   "prio": 10,
    "cpu_pct": 0.0
   },
   {
@@ -369,7 +369,7 @@
    "thread": "pipe/tid2",
    "pid": 143370,
    "tid": 2,
-   "prio": 0,
+   "prio": 10,
    "cpu_pct": 0.0
   },
   {
@@ -517,7 +517,7 @@
    "pid": 163853,
    "tid": 15,
    "prio": 21,
-   "cpu_pct": 0.14
+   "cpu_pct": 0.12
   },
   {
    "thread": "io-sock/clock (1)",
@@ -552,7 +552,7 @@
    "pid": 163853,
    "tid": 20,
    "prio": 21,
-   "cpu_pct": 0.03
+   "cpu_pct": 0.05
   },
   {
    "thread": "io-sock/pf send",
@@ -650,7 +650,7 @@
    "pid": 163853,
    "tid": 34,
    "prio": 21,
-   "cpu_pct": 0.03
+   "cpu_pct": 0.02
   },
   {
    "thread": "io-sock/virtio_pci0 irq 256",
@@ -663,7 +663,7 @@
    "thread": "io-sock/virtio_pci0 irq 257",
    "pid": 163853,
    "tid": 36,
-   "prio": 0,
+   "prio": 21,
    "cpu_pct": 0.0
   },
   {
@@ -776,14 +776,14 @@
    "pid": 282643,
    "tid": 7,
    "prio": 21,
-   "cpu_pct": 0.03
+   "cpu_pct": 0.04
   },
   {
    "thread": "io-usb-otg/usbdi_resmgr",
    "pid": 282643,
    "tid": 8,
-   "prio": 21,
-   "cpu_pct": 0.02
+   "prio": 0,
+   "cpu_pct": 0.0
   },
   {
    "thread": "io-usb-otg/io-sock 163853 4",
@@ -793,102 +793,109 @@
    "cpu_pct": 0.0
   },
   {
+   "thread": "tiktik-agent/tid1",
+   "pid": 9383957,
+   "tid": 1,
+   "prio": 10,
+   "cpu_pct": 0.0
+  },
+  {
    "thread": "diag_logger/main",
-   "pid": 2306050,
+   "pid": 9465858,
    "tid": 1,
    "prio": 45,
-   "cpu_pct": 0.11
+   "cpu_pct": 0.15
   },
   {
    "thread": "diag_logger/status_srv",
-   "pid": 2306050,
+   "pid": 9465858,
    "tid": 2,
    "prio": 45,
-   "cpu_pct": 1.57
+   "cpu_pct": 2.0
   },
   {
    "thread": "brake_ctrl/ctrl_loop",
-   "pid": 2306066,
+   "pid": 9465874,
    "tid": 1,
    "prio": 45,
-   "cpu_pct": 3.25
+   "cpu_pct": 3.58
   },
   {
    "thread": "telemetry/compress",
-   "pid": 2306070,
+   "pid": 9465879,
    "tid": 1,
    "prio": 20,
-   "cpu_pct": 9.31
+   "cpu_pct": 11.34
   },
   {
    "thread": "pedal_sensor/sample",
-   "pid": 2306072,
+   "pid": 9465881,
    "tid": 1,
    "prio": 45,
-   "cpu_pct": 0.81
+   "cpu_pct": 0.86
   },
   {
    "thread": "sshd-session/tid1",
-   "pid": 2326548,
+   "pid": 9486356,
    "tid": 1,
    "prio": 0,
    "cpu_pct": 0.0
   },
   {
    "thread": "sshd-session/tid1",
-   "pid": 2338837,
+   "pid": 9498646,
    "tid": 1,
    "prio": 0,
    "cpu_pct": 0.0
   },
   {
    "thread": "sh/tid1",
-   "pid": 2338839,
+   "pid": 9498648,
    "tid": 1,
-   "prio": 0,
-   "cpu_pct": 0.0
-  },
-  {
-   "thread": "tiktik-agent/tid1",
-   "pid": 2342937,
-   "tid": 1,
-   "prio": 0,
-   "cpu_pct": 0.0
-  },
-  {
-   "thread": "sh/tid1",
-   "pid": 2347034,
-   "tid": 1,
-   "prio": 0,
+   "prio": 10,
    "cpu_pct": 0.0
   },
   {
    "thread": "tracelogger/tid1",
-   "pid": 2347035,
+   "pid": 9502746,
    "tid": 1,
    "prio": 10,
-   "cpu_pct": 0.02
+   "cpu_pct": 0.01
   },
   {
    "thread": "tracelogger/tid2",
-   "pid": 2347035,
+   "pid": 9502746,
    "tid": 2,
    "prio": 0,
    "cpu_pct": 0.0
   },
   {
    "thread": "tracelogger/tid3",
-   "pid": 2347035,
+   "pid": 9502746,
    "tid": 3,
    "prio": 10,
-   "cpu_pct": 0.14
+   "cpu_pct": 0.08
   },
   {
    "thread": "tracelogger/tid4",
-   "pid": 2347035,
+   "pid": 9502746,
    "tid": 4,
    "prio": 10,
+   "cpu_pct": 0.0
+  },
+  {
+   "thread": "cat/tid1",
+   "pid": 9502747,
+   "tid": 1,
+   "prio": 10,
    "cpu_pct": 0.01
+  },
+  {
+   "thread": "pid9502748/tid1",
+   "pid": 9502748,
+   "tid": 1,
+   "prio": 10,
+   "cpu_pct": 0.0
   }
  ],
  "contracts": [
@@ -897,9 +904,9 @@
    "type": "latency",
    "description": "Brake command leaves within 2 ms of the pedal sample",
    "status": "PASS",
-   "measured": "715 \u00b5s worst",
+   "measured": "1.13 ms worst",
    "limit": "2.00 ms",
-   "samples": 718,
+   "samples": 882,
    "n_violations": 0,
    "error": "",
    "violations": []
@@ -909,9 +916,9 @@
    "type": "period",
    "description": "The pedal is sampled every 5 ms",
    "status": "PASS",
-   "measured": "4.48 ms worst gap",
+   "measured": "4.61 ms worst gap",
    "limit": "5.00 ms \u00b1 1.00 ms",
-   "samples": 717,
+   "samples": 881,
    "n_violations": 0,
    "error": "",
    "violations": []
@@ -923,7 +930,7 @@
    "status": "PASS",
    "measured": "0 ns worst",
    "limit": "200 \u00b5s",
-   "samples": 736,
+   "samples": 905,
    "n_violations": 0,
    "error": "",
    "violations": []
@@ -933,9 +940,9 @@
    "type": "max_blocked",
    "description": "The control loop is never blocked for long",
    "status": "PASS",
-   "measured": "252 \u00b5s worst",
+   "measured": "913 \u00b5s worst",
    "limit": "1.00 ms",
-   "samples": 736,
+   "samples": 905,
    "n_violations": 0,
    "error": "",
    "violations": []
@@ -947,7 +954,7 @@
    "status": "PASS",
    "measured": "28 %",
    "limit": "40 %",
-   "samples": 363,
+   "samples": 469,
    "n_violations": 0,
    "error": "",
    "violations": []

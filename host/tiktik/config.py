@@ -93,6 +93,9 @@ class Target(Strict):
     user: str = "root"
     virtual: bool = False
     agent_path: str = "/data/tiktik/tiktik-agent"
+    # Run `tiktik-agent serve` (the /dev/tiktik resource manager) and capture through it.
+    # False: capture with `tiktik-agent capture` over ssh, as before.
+    resmgr: bool = True
 
 
 class DeployItem(Strict):

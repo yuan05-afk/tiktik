@@ -13,7 +13,7 @@ Paste section by section into the Devpost form. Every number below comes from a 
 ### Step 2 · Project details
 
 - **About the project:** paste everything from `## Inspiration` down to the end of `## Try it in 60 seconds` below (stop before `## Links`).
-- **Built with** (25 tags): `qnx`, `qnx-sdp-8.0`, `qnx-everywhere`, `qnx-neutrino`, `qcc`, `qemu`, `mkqnximage`, `tracelogger`, `traceparser`, `c`, `python`, `typer`, `rich`, `pydantic`, `pyyaml`, `javascript`, `html`, `svg`, `junit`, `model-context-protocol`, `claude-code`, `groq`, `ssh`, `wsl`, `ubuntu`
+- **Built with** (25 tags): `qnx`, `qnx-sdp-8.0`, `qnx-everywhere`, `qnx-neutrino`, `qcc`, `qemu`, `mkqnximage`, `tracelogger`, `traceparser`, `c`, `python`, `typer`, `rich`, `pydantic`, `pyyaml`, `javascript`, `html`, `svg`, `junit`, `model-context-protocol`, `claude-code`, `groq`, `traceevent`, `qnx-resource-manager`, `ubuntu`
 - **Try it out links:**
   - https://github.com/yuan05-afk/tiktik
   - https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md
@@ -65,8 +65,9 @@ Tiktik is a host-based tool for QNX 8.0 with an on-target agent; it runs against
 - QNX SDP 8.0 through QNX Everywhere: the SDK, toolchain and target image everything is built with.
 - qcc: builds the on-target agent and the demo with -Wall -Wextra -Werror (agent/Makefile, examples/brake-by-wire/Makefile).
 - mkqnximage: builds and boots the QEMU x86_64 target; `tiktik doctor` checks it.
-- Instrumented kernel (procnto-smp-instr) and tracelogger: the agent captures kernel events on the target (agent/src/tiktik_agent.c, capture()).
-- traceparser library: the agent decodes the .kev file through traceparser callbacks (agent/src/tiktik_agent.c, on_*() functions). Its output equals QNX's own traceprinter record for record: 16,445 of 16,445 events, 0 ns difference (scripts/check_agent_vs_traceprinter.py).
+- Kernel trace API TraceEvent() and the instrumented kernel (procnto-smp-instr): the agent starts the trace itself and filters the kernel down to the events Tiktik reads; tracelogger -d1 only saves the buffers (agent/src/tracectl.c, trace_begin(), apply_filters()). Under a kernel-call storm this captured with 0 dropped events where plain tracelogger dropped 40 million in 3 s (docs/m0-findings.md section 6).
+- Resource manager: tiktik-agent serve attaches /dev/tiktik/{ctl,status,events} with resmgr_attach(), iofunc_* and a dispatch loop, and runs as a daemon via procmgr_daemon(). A timer pulse ends each capture window; a reader of /dev/tiktik/events stays REPLY-blocked until the trace is decoded. tiktik run captures through it and posts the verdicts, so `cat /dev/tiktik/status` on the target shows them (agent/src/resmgr.c).
+- traceparser library: the agent decodes the .kev file through traceparser callbacks (agent/src/tiktik_agent.c, on_*() functions). Its output equals QNX's own traceprinter record for record: 19,371 of 19,371 events on a filtered capture, 0 ns difference (scripts/check_agent_vs_traceprinter.py).
 - trace_logf user events: the application marks that latency contracts measure (agent/include/tiktik.h).
 - Neutrino message passing (MsgSend/MsgReceive/MsgReply), pulses and timers: the brake-by-wire demo (examples/brake-by-wire/src/brake_ctrl.c, pedal_sensor.c, diag_logger.c).
 - Priority inheritance: the seeded bugs are QNX-specific: a channel created with _NTO_CHF_FIXED_PRIORITY (diag_logger.c) and a semaphore used where a priority-inheriting mutex belongs (common.h). Tiktik's blame rules (host/tiktik/blame.py) reason about exactly these mechanisms.
@@ -121,14 +122,14 @@ It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP
 
 ```
  HOST                                   TARGET (QNX 8.0)
- tiktik CLI ── ssh ──▶ tiktik-agent ──▶ tracelogger ──▶ instrumented kernel
-     ▲                      │ traceparser callbacks
+ tiktik CLI ── ssh ──▶ /dev/tiktik (tiktik-agent serve) ── TraceEvent() ──▶ instrumented kernel
+     ▲                      │ tracelogger -d1 saves buffers; traceparser decodes
      └──── NDJSON events ───┘
  model → contracts → blame chain → CLI / HTML / JUnit / MCP
 ```
 
-- **On-target agent (C, built with `qcc`)**: drives `tracelogger`, decodes the `.kev` file with the QNX traceparser library, and prints a normalized event stream. It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so one semaphore shared by three processes is one object even though its address differs in each. Its output matches QNX's own `traceprinter` record for record (16,445 of 16,445 events, 0 ns difference).
-- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 80 tests.
+- **On-target agent (C, built with `qcc`)**: starts the kernel trace with `TraceEvent()` and filters it to the events Tiktik reads, decodes the `.kev` file with the QNX traceparser library, and prints a normalized event stream. It runs as a resource manager at `/dev/tiktik`, so a capture is `echo start 5000 > /dev/tiktik/ctl` and the result is `cat /dev/tiktik/events`. It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so one semaphore shared by three processes is one object even though its address differs in each. Its output matches QNX's own `traceprinter` record for record (19,371 of 19,371 events, 0 ns difference). Filtering is what keeps a busy system measurable: with a thread hammering a kernel call, plain `tracelogger` dropped 40 million events in 3 seconds; through `TraceEvent()` the same capture dropped none.
+- **Host engine (Python)**: rebuilds every thread's state over time, pairs message send/receive/reply, evaluates the contracts, and walks blame chains by fixed rules. 89 tests.
 - **Demo (C)**: a four-process brake-by-wire system using QNX message passing, pulses and timers, a process-shared mutex, and three seedable timing bugs.
 - **AI, on a short leash**: `tiktik explain` rewrites a blame chain in plain language and `tiktik draft` turns an English requirement into a contract. The model never decides a verdict. Every number and thread name in an explanation is checked against the trace, every API name against a list taken from the SDP 8.0 headers, and a drafted contract must validate and run on a real capture before it is shown. When no model is available, the deterministic output is used. Verified live with Groq (`openai/gpt-oss-120b`); Anthropic models are also supported.
 
@@ -136,7 +137,8 @@ It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP
 
 A timing contract means something only on an OS that gives timing guarantees. Tiktik is built on QNX's own machinery:
 
-- the instrumented kernel, `tracelogger` and the traceparser library for the evidence,
+- the kernel trace API (`TraceEvent()`), the instrumented kernel, `tracelogger` and the traceparser library for the evidence,
+- a resource manager (`/dev/tiktik`), pulses and timers for the on-target service,
 - `trace_logf` user events for the application marks,
 - priority inheritance through synchronous message passing and QNX mutexes, which is exactly what the blame rules reason about,
 - `_NTO_CHF_FIXED_PRIORITY` for the "server without inheritance" bug,
@@ -164,7 +166,7 @@ The fastest way to understand a real-time OS is to trace it. Every wrong assumpt
 
 ## What's next
 
-- A `/dev/tiktik` resource manager so contracts can be checked continuously on the target.
+- Continuous checking on the target: have `/dev/tiktik` evaluate simple contracts itself between host runs.
 - Contract inference: propose contracts from a healthy baseline capture.
 - Raspberry Pi hardware numbers.
 - Getting the codelab merged into the QNX codelabs site (submitted as qnx/codelabs#104).
@@ -186,4 +188,4 @@ tiktik check samples/qnx/none.ndjson.gz                            # passes
 
 ## Built with
 
-QNX SDP 8.0, QNX traceparser, tracelogger, qcc, QEMU, C, Python, Typer, Pydantic, MCP
+QNX SDP 8.0, TraceEvent(), QNX resource manager framework, QNX traceparser, tracelogger, qcc, QEMU, C, Python, Typer, Pydantic, MCP

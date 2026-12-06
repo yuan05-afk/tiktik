@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .config import Config
 
+RESMGR = "/dev/tiktik"
 _SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=accept-new"]
 
 
@@ -73,9 +74,35 @@ class Target:
             raise TargetError(f"scp {src} -> {dst} failed: {exc}") from exc
         self.ssh(f"mv -f {shlex.quote(stage)}/* {shlex.quote(dst)} && rmdir {shlex.quote(stage)}")
 
-    def capture(self, duration_ns: int, out_path: Path) -> None:
+    def start_server(self) -> bool:
+        """(Re)start `tiktik-agent serve`, the /dev/tiktik resource manager, so it runs the
+        agent just deployed. True if /dev/tiktik/ctl is there afterwards."""
+        agent = shlex.quote(self.cfg.agent_path)
+        name = shlex.quote(Path(self.cfg.agent_path).name)
+        proc = self.ssh(f"slay -f {name} >/dev/null 2>&1; {agent} serve </dev/null >/dev/null 2>&1; "
+                        f"test -w {RESMGR}/ctl", check=False)
+        return proc.returncode == 0
+
+    def post_verdicts(self, lines: list[str]) -> None:
+        """Show the host's verdicts in /dev/tiktik/status. Best effort: no server, no error."""
+        body = "".join(f"verdict {line}\n" for line in lines)
+        self.ssh(f"test -w {RESMGR}/ctl && printf %s {shlex.quote('clear' + chr(10) + body)} > {RESMGR}/ctl",
+                 check=False)
+
+    def capture_command(self, ms: int) -> str:
+        """Capture through the resource manager when it runs, else with the agent directly.
+        Says on stderr which path ran; both print the same NDJSON on stdout."""
+        direct = f"{shlex.quote(self.cfg.agent_path)} capture --duration {ms}"
+        if not self.cfg.resmgr:
+            return direct
+        return (f"if [ -w {RESMGR}/ctl ]; then echo 'via {RESMGR}' >&2; "
+                f"echo start {ms} > {RESMGR}/ctl && cat {RESMGR}/events; "
+                f"else echo 'via tiktik-agent capture' >&2; {direct}; fi")
+
+    def capture(self, duration_ns: int, out_path: Path) -> str:
+        """Capture to `out_path`; returns how ("via /dev/tiktik" or "via tiktik-agent capture")."""
         ms = max(1, duration_ns // 1_000_000)
-        cmd = f"{shlex.quote(self.cfg.agent_path)} capture --duration {ms}"
+        cmd = self.capture_command(ms)
         # The agent streams plain NDJSON. A .gz name is compressed afterwards, because
         # readers choose gzip by the suffix (read_records).
         gz = out_path.suffix == ".gz"
@@ -86,9 +113,13 @@ class Target:
                                       stderr=subprocess.PIPE, timeout=ms / 1000 + 60)
         except subprocess.TimeoutExpired as exc:
             raise TargetError("capture timed out") from exc
+        err = proc.stderr.decode(errors="replace").strip() if proc.stderr else ""
+        via = next((ln for ln in err.splitlines() if ln.startswith("via ")), "")
         if proc.returncode != 0:
-            raise TargetError(f"tiktik-agent failed: {proc.stderr.decode(errors='replace').strip()}")
+            detail = "\n".join(ln for ln in err.splitlines() if not ln.startswith("via ")) or "no message"
+            raise TargetError(f"capture failed ({via}): {detail}" if via else f"capture failed: {detail}")
         if gz:
             with open(raw, "rb") as src, gzip.open(out_path, "wb") as dst:
                 shutil.copyfileobj(src, dst)
             raw.unlink()
+        return via

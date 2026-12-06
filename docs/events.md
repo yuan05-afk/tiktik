@@ -6,7 +6,7 @@ The agent prints one JSON object per line (NDJSON). The host accepts `.ndjson` a
 
 | `k` | Fields | Meaning |
 |---|---|---|
-| `meta` | `os`, `release`, `machine`, `cpus`, `cps`, optional `virtual`, `source` | One per capture, first line |
+| `meta` | `os`, `release`, `machine`, `cpus`, `cps`, optional `virtual`, `source`, `capture` (`traceevent`: kernel filtered by the agent; `tracelogger`: unfiltered fallback) | One per capture, first line |
 | `proc` | `pid`, `name` | Process name |
 | `thr` | `pid`, `tid`, optional `pname`, `tname`, `prio` | Thread name and base priority; may appear more than once, later fields win |
 | `ev` | `t`, `cpu`, `c`, `e`, `pid`, `tid`, optional `prio`, `a` | One event; `t` is nanoseconds since capture start |

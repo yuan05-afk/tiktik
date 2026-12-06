@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 (session 5: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -11,7 +11,9 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | Piece | Evidence |
 |---|---|
 | Toolchain | `qcc` builds the agent, the four demo programs and `examples/m0` with `-Wall -Wextra -Werror` |
-| Agent `tiktik-agent` (`info`, `parse`, `capture`) | Runs on the target. Output equals QNX's own `traceprinter` record for record: 6,811/6,811 (block10) and 16,445/16,445 (sem-lock demo), time error 0 ns. `scripts/check_agent_vs_traceprinter.py` |
+| Agent `tiktik-agent` (`info`, `parse`, `capture`, `serve`) | Runs on the target. Output equals QNX's own `traceprinter` record for record: 6,811/6,811 (block10), 16,445/16,445 (sem-lock demo), and 19,371/19,371 on a capture taken through `TraceEvent()`; time error 0 ns. `scripts/check_agent_vs_traceprinter.py` |
+| Capture through the kernel trace API | `agent/src/tracectl.c`: `tracelogger -d1` only saves buffers; the agent starts tracing with `TraceEvent()` and filters the kernel to the classes the host reads. Same records, half the file size. Under a kernel-call storm: **0 events dropped** against 40-41 million with plain `tracelogger` (m0-findings §6). `TIKTIK_LOGGER=plain` keeps the old path |
+| Resource manager `/dev/tiktik` | `agent/src/resmgr.c`: `ctl`, `status`, `events`; timer pulse ends the window; readers of `events` stay REPLY-blocked until the capture is decoded. `tiktik run` restarts it after each deploy and captures through it; the host posts its verdicts, so `cat /dev/tiktik/status` on the target shows them. Checked on the target (m0-findings §6) |
 | Shared sync object identity | Agent resolves shared-memory addresses with `DCMD_PROC_MAPINFO`; one semaphore shows as one `shm:` object in every process |
 | `tiktik doctor` | All 7 checks pass against the target |
 | `tiktik run --bug sem-lock` | 3/3 runs: "unbounded priority inversion", brake_ctrl waited 25–41 ms on diag_logger's semaphore while telemetry ran |
@@ -20,7 +22,7 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | `tiktik run --bug hog` | 1/1: sensor-period "cpu starvation by higher priority" (telemetry at prio 50) |
 | Real captures | `samples/qnx/{none,sem-lock,fixed-prio,hog,m0-block10}.ndjson.gz`, 0 events dropped; `tiktik check` reproduces the verdicts offline |
 | HTML report | Redesigned in session 5 (light "datasheet" layout, margin gauge per contract, numbered findings). Rendered from the real `sem-lock`, `hog` and `none` captures and checked in a headless browser at 1440×900, 1280×1000 and 390×844: no console errors, no sideways page scroll on mobile (the timeline scrolls inside its own box). Screenshots: `docs/img/report-*.png` |
-| Host engine | `cd host && pytest -q` → 84 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
+| Host engine | `cd host && pytest -q` → 89 pass (44 original, regression tests for every bug below, AI, Groq and MCP tests). `make -C agent test` passes |
 | Live AI (Groq, `openai/gpt-oss-120b`) | Session 5. `tiktik explain` on `sem-lock`, `fixed-prio` and `hog`: final run, all 4 root-cause groups got a model explanation that passed the guard. Earlier runs in the same session fell back honestly (one rate limit; one invented "30 ms"/prio 55). `tiktik draft`: "pedal sensor never blocked > 500 µs" became a valid `max_blocked` contract that fails on `sem-lock` (25.96 ms); "pedal sensor sampled every 5 ms" became a `period` with a stated 10% jitter; "gearbox controller every 10 ms" is rejected with exit 2 because no such thread exists. Key passed only through the environment; outputs in `~/m0work/live/` (not in the repo) |
 | Codelab PR | https://github.com/qnx/codelabs/pull/104 (open). Adds only the markdown; `generate-codelabs.js` 0 warnings, landing tests 41/41. Not rendered with `claat` locally (downloading the binary was blocked by the sandbox) |
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
@@ -59,7 +61,7 @@ Found in session 5 on the first live model runs (each fixed with a regression te
 
 20. The guard accepted `ChannelCreate(0, ...)` (one parameter in QNX 8.0) and the made-up constant `SYNC_MUTEX` in a live answer. Calls are now checked against `ARITY`, taken from the SDP 8.0 prototypes, and QNX-style constants must be known or quoted in the evidence. Tests in `tests/test_ai.py`.
 
-Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7; `--bug sem-lock` 4 fail, brake-latency 24.68 ms worst, unbounded priority inversion, 36,607 events, 0 dropped; `--bug none` 5/5 pass, brake-latency 715 µs; agent vs `traceprinter` on a fresh 2 s capture: 13,026 of 13,026 records match, 0 ns.
+Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor` 7/7 on the old path. First pass with `tracelogger`: `--bug sem-lock` 4 fail, brake-latency 24.68 ms, 36,607 events; `--bug none` 5/5, 715 µs; agent vs `traceprinter` 13,026/13,026. Current files are from the second pass, through `/dev/tiktik` and `TraceEvent()`: `sem-lock` 4 fail, brake-latency 25.50 ms worst, unbounded priority inversion, 37,176 events, 0 dropped; `none` 5/5 pass, brake-latency 1.13 ms, 37,394 events, 0 dropped (`status-after-none.txt` is `cat /dev/tiktik/status` after it); agent vs `traceprinter` on a filtered capture 19,371/19,371 (`check-traceevent-*`, gunzip first).
 
 ## Known gaps
 
@@ -72,8 +74,10 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 - In the `hog` capture, brake-latency's small miss (0.28 ms) is labelled "bounded blocking"; the real cause is telemetry hogging the CPU at prio 50, which the sensor-period card names. The label is weak, not wrong about who held what.
 - `no_priority_inversion` and blame look only at the CPU where the thread blocked or the holder ran; a holder migrating between CPUs is not followed.
 - `tiktik-agent parse` on an old `.kev` whose processes have exited shows shared objects as addresses again.
-- Agent drives `tracelogger` through `system()`; no `TraceEvent()` filtering yet, so a workload with many kernel calls could still drop events (dropped events make a pass INCONCLUSIVE, so this cannot cause a false pass).
-- Not started: resource manager (`/dev/tiktik`), host-side traceprinter fallback parser, Raspberry Pi run.
+- The kernel's trace filter state is global. After a Tiktik capture it stays at Tiktik's filters until the next program sets its own (plain `tracelogger` does).
+- The resource manager decodes a capture inside its single dispatch thread, so `status` does not answer for the second or two that takes.
+- `TraceEvent()` filtering was measured on the QEMU target only. A workload whose own events (user marks, messages, sync calls, thread switches) exceed the buffers can still drop; that makes the run INCONCLUSIVE, never a pass.
+- Not started: host-side traceprinter fallback parser, Raspberry Pi run (no hardware).
 - The QNX Software Center command-line client failed to log in with correct credentials; the GUI worked (m0-findings §3). Ask in Discord if CLI installs are needed.
 - `pip install` setuptools deprecation warnings (licence table, templates package); harmless.
 - The codelab's `authors:` field holds the GitHub handle (in the repo and in PR #104); other codelabs use a real name. Change it on the PR branch if you want your name there.

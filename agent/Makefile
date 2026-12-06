@@ -9,9 +9,11 @@ CFLAGS  = -std=gnu11 -O2 -Wall -Wextra -Werror -Iinclude
 LDLIBS  = -Wl,-Bstatic -ltraceparser -Wl,-Bdynamic
 OUT     = build/$(TARGET)
 
-$(OUT)/tiktik-agent: src/tiktik_agent.c src/timebase.h include/tiktik.h Makefile
+SRCS    = src/tiktik_agent.c src/tracectl.c src/resmgr.c
+
+$(OUT)/tiktik-agent: $(SRCS) src/agent.h src/timebase.h include/tiktik.h Makefile
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $@ src/tiktik_agent.c $(LDLIBS)
+	$(CC) $(CFLAGS) -o $@ $(SRCS) $(LDLIBS)
 
 # Host-side unit tests for the parts that need no QNX headers.
 HOSTCC ?= cc

@@ -245,3 +245,47 @@ Immediately after a run, `scp` over the demo binaries failed with `scp: dest ope
 **10-run soak of `none` (2026-12-06, session 4)**, back to back, 5 s captures, 0 events dropped in every run: 9 × all 5 contracts pass. 1 × brake-latency fails in 2 of 770 samples (worst 2.33 ms against 2 ms): brake_ctrl was READY for 544 µs while `procnto-smp-instr/clock_cpu_0` (prio 254), the kernel's clock thread, held the CPU for 393 µs. A 0.4 ms clock-tick handler is emulation overhead, not an application bug. Tiktik's hint at the time told the user to review that thread's priority; it now says the kernel itself held the CPU (regression test added). Ranges over the 10 runs: brake-latency 615 µs–2.33 ms, sensor-period worst gap 4.15–5.83 ms, ctrl-blocked 226–916 µs, no-inversion 0 ns in all.
 
 Timer jitter: with nothing competing for CPU 0, the 5 ms pulse to `pedal_sensor` (prio 45) arrived up to ~1.7 ms off schedule. This is the cost of a QEMU guest under Hyper-V + WSL2 + KVM; every Tiktik verdict on this target is labelled "indicative". The demo contract uses `jitter: 1ms` instead of 500 µs.
+
+## 6. Capture through the kernel trace API, and `/dev/tiktik` (2026-12-07, same target)
+
+Until now the agent ran `tracelogger -w -s N`, which enables every event class. The agent now drives the trace itself with `TraceEvent()` (`agent/src/tracectl.c`), and `tiktik-agent serve` exposes it as a resource manager (`agent/src/resmgr.c`). Every point below was measured with throwaway probes (`TraceEvent()` calls around `tracelogger -d1`) while the `sem-lock` demo ran. The probes are not in the repo.
+
+### What daemon mode really does
+
+The SDP 8.0 docs (`tracelogger`, and the SAT page "tracelogger's modes of operation") say: with `-d1` the program controls tracing with `TraceEvent()`; `-E` makes tracelogger honour its other options; logging ends at `_NTO_TRACE_STOP`, when tracelogger is terminated, or when the duration expires. On the target:
+
+| Test | Result |
+|---|---|
+| `tracelogger -d1 -f x.kev`, filters, START, 1 s, STOP | 18 of 18 trials: tracelogger still running 3 s after STOP, whether `_NTO_TRACE_FLUSHBUFFER` came before STOP, after it, or not at all |
+| Same, 2 s | 2 of 5 exited "after STOP". They had filled tracelogger's default 32 buffers (`-n 32`, about 510 KB); they did not react to STOP |
+| SIGINT to the waiting tracelogger | It exits, but its last buffers are lost **and not counted as dropped**: 688 user marks in a 2 s capture instead of about 800, with `dropped: 0`. A silent loss, so this is never used |
+| `tracelogger -d1 -E -w -n 0 -s 1`, filters, START, no STOP | 3 of 3 exit by themselves 1.002 s after START, status 0, at full rate (400 marks/s, the same as plain tracelogger) |
+| `TraceEvent(_NTO_TRACE_START)` right after spawning tracelogger | `EINVAL` until tracelogger has attached its buffers (2–3 tries, about 4 ms), then succeeds. Retrying START is the readiness check |
+| Filters set before tracelogger attaches, with `-E` | Overwritten: 557 KB for 1 s, the unfiltered size |
+| Filters set right after START succeeds (12–16 µs later) | Hold in 3 of 3: 252–255 KB for 1 s against 552 KB unfiltered |
+| Kernel filter state between runs | Global and persistent. The agent writes the full set every time: `DELALLCLASSES`; clear the pid/tid limits on KERCALL, THREAD, COMM and SYSTEM; `SETALLCLASSESWIDE`; add PROCESS, THREAD, COMM and USER, and `KERCALLENTER` for the four sync calls |
+
+Same content in half the size. Filtered captures of 1, 2 and 3 s were 257, 502 and 738 KB, against 541, 1,094 and 1,628 KB unfiltered, with the same process and thread names (92, 94, 96) and the same THREAD, COMM, SYNC and USER rates.
+
+### Agent output still equals traceprinter
+
+`TIKTIK_KEEP_KEV=1 tiktik-agent capture --duration 2000` on `sem-lock`, then host `traceprinter -f` on the same file and `scripts/check_agent_vs_traceprinter.py`. traceprinter saw 20,689 events, 19,371 of them kinds the agent emits; the agent emitted 19,371. **MATCH, every record agrees.** 94 % of the kernel's events are now ones Tiktik uses, against 56 % in today's unfiltered capture (13,026 of 23,096). Files: `video/runs/check-traceevent-*`.
+
+### Under a kernel-call storm
+
+Setup: one thread calling `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` in a loop (a kernel call on QNX; see bug 1), plus the `sem-lock` demo. 3 s captures, two of each:
+
+| Capture | Events | Dropped |
+|---|---|---|
+| `TIKTIK_LOGGER=plain` (tracelogger enables everything) | 43,527 / 45,466 | **40,428,398 / 41,511,142** (INCONCLUSIVE) |
+| default (`TraceEvent()` filters) | 32,797 / 32,721 | **0 / 0** |
+
+### `/dev/tiktik`
+
+`tiktik-agent serve` attaches `/dev/tiktik/{ctl,events,status}` with `resmgr_attach()` as character devices (ctl 0200; status and events 0444), then detaches with `procmgr_daemon()`. A timer (`timer_create` with `SIGEV_PULSE`) delivers a pulse to the dispatch loop when the window ends. Checked on the target:
+
+- `echo start 2000 > /dev/tiktik/ctl`, then `cat /dev/tiktik/status` 0.7 s later, shows `state capturing, 0.7 of 2.0 s`. A second `start` fails with EBUSY, `echo bogus > ctl` fails with EINVAL, and writing to `status` is refused.
+- `cat /dev/tiktik/events` during the capture stays REPLY-blocked until the capture is decoded (1.4 s here), then streams the NDJSON. A failed capture answers the waiting reader with EIO and removes the old events.
+- `/dev/shmem` does not implement `rename()` (ENOSYS), so the events file is written in place. That is safe because decoding runs in the single dispatch thread.
+- Three back-to-back captures: 3 done, 0 failed, 0 dropped.
+- `tiktik run` restarts the server after each deploy and captures through it (`via /dev/tiktik` in the log). `sem-lock`: 4 fail, brake-latency 25.50 ms, 37,176 events, 0 dropped. `none`: 5/5 pass, 569 µs. After the run, `cat /dev/tiktik/status` on the target shows the host's five verdicts.

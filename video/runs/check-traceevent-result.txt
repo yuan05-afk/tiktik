@@ -1,0 +1,27 @@
+traceprinter: 20689 events, 19371 of the kinds the agent emits
+agent:        19371 events
+    1033  COMM/REC_MESSAGE
+    1006  COMM/REPLY_MESSAGE
+    1033  COMM/SND_MESSAGE
+      24  SYNC/MUTEX_UNLOCK
+     391  SYNC/SEM_POST
+     390  SYNC/SEM_WAIT
+      34  THREAD/THCONDVAR
+       8  THREAD/THDEAD
+    1423  THREAD/THINTR
+       4  THREAD/THJOIN
+      28  THREAD/THMUTEX
+     195  THREAD/THNANOSLEEP
+    4680  THREAD/THREADY
+    1506  THREAD/THRECEIVE
+    1034  THREAD/THREPLY
+    5750  THREAD/THRUNNING
+      42  THREAD/THSEM
+       1  THREAD/THSEND_NOTIFY
+       1  THREAD/THSIGSUSPEND
+      13  THREAD/THSIGWAITINFO
+      38  THREAD/THTRACEBUFFER
+     737  USER/MARK
+worst time difference: 0 ns
+776 sync events in shared memory: object shown as shm:<dev>:<ino>:<offset>, address not compared
+MATCH: every record agrees with traceprinter

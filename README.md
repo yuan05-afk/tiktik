@@ -5,7 +5,7 @@
 [![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-1C1B18)](https://www.qnx.com/developers/docs/8.0/)
 [![C](https://img.shields.io/badge/Agent-C_·_qcc-555555?logo=c&logoColor=white)](agent/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](host/)
-[![Tests](https://img.shields.io/badge/host_tests-80_passing-2E6A4C)](host/tests/)
+[![Tests](https://img.shields.io/badge/host_tests-89_passing-2E6A4C)](host/tests/)
 [![MCP](https://img.shields.io/badge/MCP-8_tools-C4461C)](docs/agent-loop.md)
 [![QNX Global Hackathon](https://img.shields.io/badge/QNX_Global_Hackathon-2026-1C1B18)](https://qnx.devpost.com/)
 [![Licence: Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-596069)](LICENSE)
@@ -80,7 +80,26 @@ tiktik check samples/qnx/none.ndjson.gz                            # passes
 
 ### 1. It reads the kernel, not your logs
 
-A small C agent ([`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c)) drives `tracelogger` on the target, decodes the `.kev` file with QNX's traceparser library and prints one normalized event stream ([`docs/events.md`](docs/events.md)). It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so a semaphore shared by three processes is one object even though its address differs in each. The agent's output equals QNX's own `traceprinter` record for record: **16,445 of 16,445 events, 0 ns difference** ([`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py)).
+A small C agent on the target drives the kernel's own trace through `TraceEvent()` ([`agent/src/tracectl.c`](agent/src/tracectl.c)): `tracelogger` only saves the buffers, and the agent filters the kernel down to the events Tiktik reads. It decodes the `.kev` file with QNX's traceparser library and prints one normalized event stream ([`docs/events.md`](docs/events.md)). It resolves shared-memory addresses through procfs (`DCMD_PROC_MAPINFO`), so a semaphore shared by three processes is one object even though its address differs in each. The agent's output equals QNX's own `traceprinter` record for record: **19,371 of 19,371 events, 0 ns difference** ([`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py)).
+
+Filtering is what keeps a busy system measurable. With a thread hammering a kernel call, plain `tracelogger` dropped **40 million events in 3 s**, so no verdict was possible. Through `TraceEvent()` the same capture dropped **none** ([`docs/m0-findings.md`](docs/m0-findings.md) §6).
+
+On the target the agent is also a QNX resource manager, `/dev/tiktik` ([`agent/src/resmgr.c`](agent/src/resmgr.c)). `tiktik run` captures through it, and anything on the target can read the result:
+
+```console
+# cat /dev/tiktik/status
+state     idle
+captures  1 done, 0 failed
+last      37394 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
+verdicts  (posted by the host after its last run)
+PASS  brake-latency     1.13 ms worst        limit 2.00 ms
+PASS  sensor-period     4.61 ms worst gap    limit 5.00 ms ± 1.00 ms
+PASS  no-inversion      0 ns worst           limit 200 µs
+PASS  ctrl-blocked      913 µs worst         limit 1.00 ms
+PASS  telemetry-budget  28 %                 limit 40 %
+```
+
+`echo start 5000 > /dev/tiktik/ctl` starts a capture; a timer pulse ends it; `cat /dev/tiktik/events` waits, REPLY-blocked on the resource manager, until the trace is decoded.
 
 ### 2. It names the cause, not just the miss
 
@@ -116,7 +135,7 @@ The API check exists because of the first live runs (Groq, `openai/gpt-oss-120b`
 
 | Step | Where | What it does |
 | --- | --- | --- |
-| **Capture** | [`agent/`](agent/) (C, `qcc`) | Runs `tracelogger` with the instrumented kernel, decodes with traceparser, prints normalized NDJSON |
+| **Capture** | [`agent/`](agent/) (C, `qcc`) | Starts and filters the instrumented kernel's trace with `TraceEvent()`, decodes with traceparser, prints normalized NDJSON; serves it at `/dev/tiktik` |
 | **Model** | [`host/tiktik/model.py`](host/tiktik/model.py) | Rebuilds every thread's state over time; pairs message send, receive and reply |
 | **Contracts** | [`host/tiktik/contracts.py`](host/tiktik/contracts.py) | `latency`, `period`, `max_blocked`, `no_priority_inversion`, `cpu_budget` |
 | **Blame** | [`host/tiktik/blame.py`](host/tiktik/blame.py) | Who waited, on what, who held it, who ran instead; classifies the cause |
@@ -170,12 +189,13 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 
 | Evidence | Where |
 | --- | --- |
-| Agent output equals QNX `traceprinter`: 16,445/16,445 and 6,811/6,811 events, 0 ns time error | [`docs/STATUS.md`](docs/STATUS.md), [`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py) |
+| Agent output equals QNX `traceprinter`: 19,371/19,371, 16,445/16,445 and 6,811/6,811 events, 0 ns time error | [`docs/STATUS.md`](docs/STATUS.md), [`scripts/check_agent_vs_traceprinter.py`](scripts/check_agent_vs_traceprinter.py) |
 | `tiktik run --bug sem-lock` names the inversion in 3 of 3 runs on the target | [`docs/STATUS.md`](docs/STATUS.md) |
 | Healthy build: 9 of 10 soak runs pass all contracts; the 1 miss (2.33 ms, 2 of 770 samples) is labelled as the kernel clock holding the CPU | [`docs/STATUS.md`](docs/STATUS.md) |
-| 18 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
+| Under a kernel-call storm: 0 events dropped with `TraceEvent()` filtering, 40 million with plain `tracelogger` | [`docs/m0-findings.md`](docs/m0-findings.md) §6 |
+| 20 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
 | Ten places where the real target contradicted the first design, with the exact commands and output | [`docs/m0-findings.md`](docs/m0-findings.md) |
-| 80 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
+| 89 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
 | A coding agent fixed the inversion on the target through MCP alone | [`docs/agent-loop.md`](docs/agent-loop.md) |
 | A step-by-step codelab in the QNX codelab format, every step run from a fresh clone | [`codelab/`](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) |
 
@@ -183,11 +203,12 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 
 | Technology | Where | Purpose |
 | --- | --- | --- |
-| Instrumented kernel, `tracelogger` | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `capture()` | Capture kernel events |
+| Kernel trace API `TraceEvent()`, instrumented kernel, `tracelogger -d1` | [`agent/src/tracectl.c`](agent/src/tracectl.c) `trace_begin()`, `apply_filters()` | Start the trace and filter it to the events Tiktik reads |
+| Resource manager (`resmgr_attach`, `iofunc_*`, `dispatch_*`, `procmgr_daemon`) | [`agent/src/resmgr.c`](agent/src/resmgr.c) `serve()` | `/dev/tiktik/{ctl,status,events}` on the target |
 | traceparser library | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `on_*()` | Decode thread, communication, kernel-call and user events |
 | User trace events (`trace_logf`) | [`agent/include/tiktik.h`](agent/include/tiktik.h) | Application marks for latency contracts |
 | Synchronous message passing | [`examples/brake-by-wire/src/`](examples/brake-by-wire/src/) | Sensor to controller path with priority inheritance |
-| Pulses and timers | [`pedal_sensor.c`](examples/brake-by-wire/src/pedal_sensor.c) | 5 ms periodic sampling |
+| Pulses and timers | [`pedal_sensor.c`](examples/brake-by-wire/src/pedal_sensor.c), [`resmgr.c`](agent/src/resmgr.c) `on_pulse()` | 5 ms periodic sampling; the end of a capture window |
 | `_NTO_CHF_FIXED_PRIORITY` | [`diag_logger.c`](examples/brake-by-wire/src/diag_logger.c) | Seeded bug: server without priority inheritance |
 | Mutex priority inheritance vs semaphore | [`common.h`](examples/brake-by-wire/src/common.h) | Seeded bug: semaphore used as a lock |
 | procfs `DCMD_PROC_MAPINFO` | [`agent/src/tiktik_agent.c`](agent/src/tiktik_agent.c) `maps_of()` | One identity for a semaphore shared across processes |

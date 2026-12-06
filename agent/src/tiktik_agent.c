@@ -4,7 +4,13 @@
  *
  *     tiktik-agent capture --duration <ms>     (must run as root)
  *     tiktik-agent parse <file.kev>            (an existing tracelogger capture)
+ *     tiktik-agent serve                       (resource manager at /dev/tiktik; resmgr.c)
  *     tiktik-agent info
+ *
+ * Capture is driven through the kernel's trace API (tracectl.c): tracelogger runs in
+ * daemon mode and only saves buffers; the agent starts tracing with TraceEvent() and
+ * filters the kernel down to the event classes the host reads. TIKTIK_LOGGER=plain
+ * uses the previous path (tracelogger configures everything itself).
  *
  * STATUS: built with qcc from SDP 8.0 (-Wall -Wextra -Werror) and run on a QNX 8.0
  * QEMU x86_64 target. On the M0 capture every record it prints matches QNX's own
@@ -27,6 +33,7 @@
 #include <fcntl.h>
 #include <inttypes.h>
 #include <libgen.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,10 +49,10 @@
 #include <sys/traceparser.h>
 #include <sys/utsname.h>
 
+#include "agent.h"
 #include "tiktik.h"
 #include "timebase.h"
 
-#define KEV_PATH "/dev/shmem/tiktik.kev"
 #define MAX_CPUS 64
 #define MAX_REGS 48
 
@@ -65,6 +72,12 @@ typedef struct {
 
 static reg_t regs[MAX_REGS];
 static unsigned nregs;
+static FILE *out;            /* where the NDJSON goes: stdout, or a file in serve mode */
+
+static void outc(int ch)
+{
+    fputc(ch, out);
+}
 
 static int stamp(ctx_t *c, unsigned lsb, int64_t *ns)
 {
@@ -73,17 +86,17 @@ static int stamp(ctx_t *c, unsigned lsb, int64_t *ns)
 
 static void json_str(const char *s, size_t max)
 {
-    putchar('"');
+    outc('"');
     for (size_t i = 0; i < max && s[i] != '\0'; i++) {
         unsigned char ch = (unsigned char)s[i];
-        putchar((ch < 0x20 || ch == '"' || ch == '\\' || ch > 0x7e) ? '?' : ch);
+        outc((ch < 0x20 || ch == '"' || ch == '\\' || ch > 0x7e) ? '?' : ch);
     }
-    putchar('"');
+    outc('"');
 }
 
 static void print_head(ctx_t *c, int64_t t, unsigned cpu, const char *cls, const char *name, int pid, int tid)
 {
-    printf("{\"k\":\"ev\",\"t\":%" PRId64 ",\"cpu\":%u,\"c\":\"%s\",\"e\":\"%s\",\"pid\":%d,\"tid\":%d",
+    fprintf(out, "{\"k\":\"ev\",\"t\":%" PRId64 ",\"cpu\":%u,\"c\":\"%s\",\"e\":\"%s\",\"pid\":%d,\"tid\":%d",
            t, cpu, cls, name, pid, tid);
     c->events++;
 }
@@ -143,9 +156,9 @@ static int on_thread(struct traceparser_state *st, void *data, unsigned header, 
     }
     print_head(c, t, cpu, "THREAD", r->name, pid, tid);
     if (len >= 3) {
-        printf(",\"prio\":%u", ev[2]);
+        fprintf(out, ",\"prio\":%u", ev[2]);
     }
-    puts("}");
+    fputs("}\n", out);
     return 0;
 }
 
@@ -165,11 +178,11 @@ static int on_comm(struct traceparser_state *st, void *data, unsigned header, un
         return 0;
     }
     if (strcmp(r->name, "SND_MESSAGE") == 0) {
-        printf(",\"a\":{\"rcvid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
+        fprintf(out, ",\"a\":{\"rcvid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
     } else if (strcmp(r->name, "REC_MESSAGE") == 0) {
-        printf(",\"a\":{\"rcvid\":%u}}\n", ev[0]);
+        fprintf(out, ",\"a\":{\"rcvid\":%u}}\n", ev[0]);
     } else {
-        printf(",\"a\":{\"to_tid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
+        fprintf(out, ",\"a\":{\"to_tid\":%u,\"to_pid\":%u}}\n", ev[0], ev[1]);
     }
     return 0;
 }
@@ -195,6 +208,16 @@ typedef struct {
 
 static pidmaps_t pidmaps[MAX_MAP_PIDS];
 static unsigned npidmaps;
+
+/* Serve mode parses many captures in one process; pids are reused, so start fresh. */
+static void forget_maps(void)
+{
+    for (unsigned i = 0; i < npidmaps; i++) {
+        free(pidmaps[i].maps);
+    }
+    memset(pidmaps, 0, sizeof pidmaps);
+    npidmaps = 0;
+}
 
 static const pidmaps_t *maps_of(int pid)
 {
@@ -234,14 +257,14 @@ static void print_obj(int pid, uint64_t addr)
         const procfs_mapinfo *m = &p->maps[i];
         if (addr >= m->vaddr && addr - m->vaddr < m->size) {
             if ((m->flags & MAP_TYPE) == MAP_SHARED && m->ino != 0) {
-                printf("\"shm:%u:%" PRIu64 ":0x%" PRIx64 "\"", (unsigned)m->dev, (uint64_t)m->ino,
+                fprintf(out, "\"shm:%u:%" PRIu64 ":0x%" PRIx64 "\"", (unsigned)m->dev, (uint64_t)m->ino,
                        (uint64_t)m->offset + (addr - m->vaddr));
                 return;
             }
             break;
         }
     }
-    printf("\"0x%" PRIx64 "\"", addr);
+    fprintf(out, "\"0x%" PRIx64 "\"", addr);
 }
 
 /* Kernel-call entry for the synchronisation calls: the first argument is the sync object
@@ -262,9 +285,9 @@ static int on_sync(struct traceparser_state *st, void *data, unsigned header, un
         return 0;
     }
     unsigned cpu = _NTO_TRACE_GETCPU(header);
-    fputs(",\"a\":{\"obj\":", stdout);
+    fputs(",\"a\":{\"obj\":", out);
     print_obj(cpu < MAX_CPUS ? c->cur[cpu].pid : 0, obj);
-    puts("}}");
+    fputs("}}\n", out);
     return 0;
 }
 
@@ -280,11 +303,11 @@ static int on_user(struct traceparser_state *st, void *data, unsigned header, un
     if (!head_current(c, header, time, "USER", "MARK")) {
         return 0;
     }
-    fputs(",\"a\":{\"name\":", stdout);
+    fputs(",\"a\":{\"name\":", out);
     /* The string starts at word 0 and is NUL-terminated only if it does not fill the last
      * word (an 8-character mark has no terminator), so the copy is bounded by len. */
     json_str((const char *)ev, len * sizeof(unsigned));
-    puts("}}");
+    fputs("}}\n", out);
     return 0;
 }
 
@@ -306,13 +329,13 @@ static int on_name(struct traceparser_state *st, void *data, unsigned header, un
     memcpy(buf, &ev[2], n);
     buf[n] = '\0';
     if (strcmp(r->name, "proc") == 0) {
-        printf("{\"k\":\"proc\",\"pid\":%u,\"name\":", ev[1]);
+        fprintf(out, "{\"k\":\"proc\",\"pid\":%u,\"name\":", ev[1]);
         json_str(basename(buf), 64);
-        puts("}");
+        fputs("}\n", out);
     } else {
-        printf("{\"k\":\"thr\",\"pid\":%u,\"tid\":%u,\"tname\":", ev[0], ev[1]);
+        fprintf(out, "{\"k\":\"thr\",\"pid\":%u,\"tid\":%u,\"tname\":", ev[0], ev[1]);
         json_str(buf, sizeof buf);
-        puts("}");
+        fputs("}\n", out);
     }
     return 0;
 }
@@ -382,24 +405,31 @@ static int attach_all(struct traceparser_state *tp, ctx_t *c)
     return rc;
 }
 
-static void print_meta(void)
+/* `capture` says how the trace was taken ("traceevent", "tracelogger"); NULL omits it. */
+static void print_meta(const char *capture)
 {
     struct utsname u;
     uname(&u);
-    printf("{\"k\":\"meta\",\"os\":\"%s\",\"release\":\"%s\",\"machine\":\"%s\",\"cpus\":%u,\"cps\":%" PRIu64 "}\n",
+    fprintf(out, "{\"k\":\"meta\",\"os\":\"%s\",\"release\":\"%s\",\"machine\":\"%s\",\"cpus\":%u,\"cps\":%" PRIu64,
            u.sysname, u.release, u.machine, (unsigned)_syspage_ptr->num_cpu,
            (uint64_t)SYSPAGE_ENTRY(qtime)->cycles_per_sec);
+    if (capture != NULL) {
+        fprintf(out, ",\"capture\":\"%s\"", capture);
+    }
+    fputs("}\n", out);
 }
 
-/* Turn a .kev file into NDJSON on stdout. */
-static int parse_file(const char *path)
+int parse_file(const char *path, FILE *dst, const char *capture, parse_stats_t *stats)
 {
     ctx_t ctx;
     struct traceparser_state *tp;
 
+    out = dst;
+    nregs = 0;
+    forget_maps();
     memset(&ctx, 0, sizeof ctx);
     ctx.tb.cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
-    print_meta();
+    print_meta(capture);
 
     tp = traceparser_init(NULL);
     if (tp == NULL) {
@@ -419,50 +449,106 @@ static int parse_file(const char *path)
     traceparser_destroy(&tp);
 
     /* Events we could not place in time are as lost to the analysis as kernel drops. */
-    printf("{\"k\":\"end\",\"events\":%lu,\"dropped\":%lu}\n", ctx.events, ctx.dropped + ctx.tb.untimed);
+    unsigned long dropped = ctx.dropped + ctx.tb.untimed;
+    fprintf(out, "{\"k\":\"end\",\"events\":%lu,\"dropped\":%lu}\n", ctx.events, dropped);
+    if (stats != NULL) {
+        stats->events = ctx.events;
+        stats->dropped = dropped;
+    }
+    forget_maps();
     return 0;
 }
 
-static int capture(unsigned ms)
+static trace_session_t *active;  /* so a signal never leaves the kernel tracing */
+
+static void on_signal(int sig)
+{
+    (void)sig;
+    if (active != NULL) {
+        trace_abort(active);
+    }
+    _exit(2);
+}
+
+/* Previous path, kept as a fallback: tracelogger sets up every class itself.
+ * -s takes fractions of a second; the default iterations limit (-n 32) does not end a
+ * timed capture in this mode (checked on target: 175 buffers, full 4.0 s). */
+static int capture_plain(unsigned ms)
 {
     char cmd[160];
-    int rc;
-
-    if (geteuid() != 0) {
-        fprintf(stderr, "tiktik-agent: kernel tracing needs root\n");
-        return 2;
-    }
-    /* Wide mode gives the argument detail (priority, sync object) the engine needs.
-     * -s takes fractions of a second. Checked on target: the default iterations limit
-     * (-n 32) does not end a timed capture early (175 buffers, full 4.0 s). */
     snprintf(cmd, sizeof cmd, "tracelogger -w -s %u.%03u -f %s >/dev/null 2>&1", ms / 1000, ms % 1000,
              KEV_PATH);
     if (system(cmd) != 0) {
         fprintf(stderr, "tiktik-agent: tracelogger failed (is another trace running?)\n");
         return 2;
     }
-    rc = parse_file(KEV_PATH);
+    int rc = parse_file(KEV_PATH, stdout, "tracelogger", NULL);
     unlink(KEV_PATH);
+    return rc;
+}
+
+static int capture(unsigned ms)
+{
+    trace_session_t s;
+    char err[200];
+    int rc;
+
+    if (geteuid() != 0) {
+        fprintf(stderr, "tiktik-agent: kernel tracing needs root\n");
+        return 2;
+    }
+    const char *mode = getenv("TIKTIK_LOGGER");
+    if (mode != NULL && strcmp(mode, "plain") == 0) {
+        return capture_plain(ms);
+    }
+    signal(SIGINT, on_signal);
+    signal(SIGTERM, on_signal);
+    signal(SIGHUP, on_signal);
+    active = &s;
+    if (trace_begin(&s, ms, KEV_PATH, err, sizeof err) != 0) {
+        active = NULL;
+        fprintf(stderr, "tiktik-agent: %s\n", err);
+        return 2;
+    }
+    if (trace_wait(&s, ms + TRACE_GRACE_MS, err, sizeof err) != 0) {
+        active = NULL;
+        fprintf(stderr, "tiktik-agent: %s\n", err);
+        unlink(KEV_PATH);
+        return 2;
+    }
+    active = NULL;
+    if (!s.filtered) {
+        fprintf(stderr, "tiktik-agent: warning: kernel filters not applied; captured every class\n");
+    }
+    rc = parse_file(KEV_PATH, stdout, s.filtered ? "traceevent" : "traceevent-unfiltered", NULL);
+    if (getenv("TIKTIK_KEEP_KEV") == NULL) {  /* keep it to cross-check with traceprinter */
+        unlink(KEV_PATH);
+    }
     return rc;
 }
 
 int main(int argc, char **argv)
 {
+    out = stdout;
     if (argc >= 2 && strcmp(argv[1], "info") == 0) {
-        print_meta();
+        print_meta(NULL);
         return 0;
     }
     if (argc == 3 && strcmp(argv[1], "parse") == 0) {
-        return parse_file(argv[2]);
+        return parse_file(argv[2], stdout, NULL, NULL);
     }
     if (argc == 4 && strcmp(argv[1], "capture") == 0 && strcmp(argv[2], "--duration") == 0) {
         long ms = strtol(argv[3], NULL, 10);
-        if (ms > 0 && ms <= 600000) {
+        if (ms > 0 && ms <= MAX_CAPTURE_MS) {
             return capture((unsigned)ms);
         }
     }
+    if (argc == 2 && strcmp(argv[1], "serve") == 0) {
+        return serve();
+    }
     fprintf(stderr, "usage: tiktik-agent capture --duration <ms>\n"
                     "       tiktik-agent parse <file.kev>\n"
+                    "       tiktik-agent serve\n"
                     "       tiktik-agent info\n");
     return 2;
 }
