@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from . import config as cfg
-from .blame import BLOCKING, blame, explain
+from .blame import BLOCKING, blame, explain, inversion_holder
 from .model import Key, Model
 from .units import fmt_ns
 
@@ -170,6 +170,10 @@ def _no_inversion(model: Model, c: cfg.NoPriorityInversion, res: Result) -> None
             if iv.state not in BLOCKING:
                 continue
             res.samples += 1
+            # Only a wait on a lower-priority holder can be inverted; waiting for work or a
+            # signal is idle time (blame.inversion_holder).
+            if inversion_holder(model, key, iv) is None:
+                continue
             # Lower-priority work on the CPU where the thread blocked. Work on other CPUs
             # did not compete with it (known limit: a holder on another CPU is not followed).
             inverted = sum(r.end - r.start for r in model.running_between(iv.start, iv.end)

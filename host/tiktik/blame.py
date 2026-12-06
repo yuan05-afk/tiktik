@@ -75,6 +75,7 @@ def blame(model: Model, victim: Key, t0: int, t1: int, late_ns: Optional[int] = 
         link = _link(model, waiter, wiv, evidence)
         chain.append(link)
         holder = link.pop("_holder_key")
+        link.pop("_taken", None)
         if holder is not None:
             focus = holder
         if holder is None or holder in members:
@@ -191,10 +192,29 @@ def _ev(t: int, text: str) -> dict:
     return {"t_ns": t, "event": text}
 
 
+def inversion_holder(model: Model, waiter: Key, iv: Interval) -> Optional[Key]:
+    """The lower-priority thread that holds what a blocked `waiter` needs, or None.
+
+    A priority inversion needs a holder: a mutex owner, a thread that took a semaphore and
+    has not posted it, or the server of a message. A thread waiting on a semaphore that
+    nobody took is waiting for work or for a signal (QNX's own io-sock workers do this
+    all the time); lower-priority threads running meanwhile do not delay it."""
+    if iv.state not in BLOCKING:
+        return None
+    link = _link(model, waiter, iv, [])
+    holder = link["_holder_key"]
+    if holder is None or (iv.state == "SEM" and not link["_taken"]):
+        return None
+    if link["holder_prio"] is None or link["holder_prio"] >= iv.prio:
+        return None
+    return holder
+
+
 def _link(model: Model, waiter: Key, iv: Interval, evidence: list[dict]) -> dict:
     """One hop of the chain: what `waiter` is blocked on, and who holds it."""
     link = {"waiter": model.name(waiter), "state": iv.state, "object": None,
-            "holder": None, "holder_prio": None, "confidence": "low", "_holder_key": None}
+            "holder": None, "holder_prio": None, "confidence": "low", "_holder_key": None,
+            "_taken": False}
     holder: Optional[Key] = None
 
     if iv.state in _WAIT_OPS:
@@ -226,6 +246,7 @@ def _link(model: Model, waiter: Key, iv: Interval, evidence: list[dict]) -> dict
                     acquirer = s
                 elif s.op == release_op and acquirer is not None and acquirer.key == s.key:
                     acquirer = None
+            link["_taken"] = acquirer is not None
             if releaser and acquirer and releaser.key == acquirer.key:
                 holder, link["confidence"] = releaser.key, "high"
             elif releaser or acquirer:

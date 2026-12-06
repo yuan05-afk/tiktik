@@ -273,3 +273,43 @@ def test_thread_table_uses_the_priority_a_thread_ran_at():
             ev(4 * MS, "THREAD", "THRUNNING", 30, 1, 20), ev(5 * MS, "THREAD", "THRECEIVE", 30, 1, 20)]
     row = next(t for t in analyse(recs, make_config())["threads"] if t["thread"] == "telemetry/compress")
     assert row["prio"] == 20
+
+
+def test_waiting_for_work_on_a_semaphore_is_not_an_inversion():
+    """Regression (session 5, QNX network stack on the target): io-sock worker threads wait on
+    a semaphore for work. Lower-priority threads running meanwhile were counted as inversion:
+    8.30 ms with nothing else loaded, 2.05 s beside a priority-10 busy loop. Nothing holds what
+    an idle worker waits for, so that is idle time, not a priority inversion."""
+    recs = _base() + [
+        ev(0, "THREAD", "THRUNNING", 10, 1, 30),
+        ev(1 * MS, "SYNC", "SEM_WAIT", 10, 1, obj="0x9"), ev(1 * MS, "THREAD", "THSEM", 10, 1, 30),
+        ev(1 * MS, "THREAD", "THRUNNING", 20, 1, 5),
+        ev(4 * MS, "THREAD", "THREADY", 20, 1, 5),
+        ev(4 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(5 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    assert _one(recs, INV).status == "PASS"
+
+
+def test_a_semaphore_posted_as_a_signal_is_not_a_held_lock():
+    """A lower-priority producer posts work to a higher-priority consumer. Nobody took the
+    semaphore, so nobody holds it: the consumer is waiting for work, not behind a lock."""
+    recs = _base() + [
+        ev(0, "THREAD", "THRUNNING", 10, 1, 30),
+        ev(1 * MS, "SYNC", "SEM_WAIT", 10, 1, obj="0x9"), ev(1 * MS, "THREAD", "THSEM", 10, 1, 30),
+        ev(1 * MS, "THREAD", "THRUNNING", 20, 1, 5),
+        ev(4 * MS, "SYNC", "SEM_POST", 20, 1, obj="0x9"), ev(4 * MS, "THREAD", "THREADY", 20, 1, 5),
+        ev(4 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(5 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    assert _one(recs, INV).status == "PASS"
+
+
+def test_a_semaphore_used_as_a_lock_is_still_an_inversion():
+    """The seeded sem-lock bug: the low-priority thread took the semaphore first, so it holds it."""
+    recs = _base() + [
+        ev(0, "THREAD", "THRUNNING", 20, 1, 5),
+        ev(0, "SYNC", "SEM_WAIT", 20, 1, obj="0x9"),
+        ev(1 * MS, "THREAD", "THREADY", 20, 1, 5), ev(1 * MS, "THREAD", "THRUNNING", 10, 1, 30),
+        ev(1 * MS, "SYNC", "SEM_WAIT", 10, 1, obj="0x9"), ev(1 * MS, "THREAD", "THSEM", 10, 1, 30),
+        ev(1 * MS, "THREAD", "THRUNNING", 20, 1, 5),
+        ev(4 * MS, "SYNC", "SEM_POST", 20, 1, obj="0x9"), ev(4 * MS, "THREAD", "THREADY", 20, 1, 5),
+        ev(4 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(5 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30)]
+    r = _one(recs, INV)
+    assert r.status == "FAIL" and r.violations[0].measured_ns == 3 * MS
