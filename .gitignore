@@ -20,3 +20,6 @@ qnx800/
 images/
 *.so
 *.so.*
+
+# Tiktik MCP server results and captures
+.tiktik/

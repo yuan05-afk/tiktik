@@ -111,6 +111,7 @@ class Workload(Strict):
 class Config(Strict):
     version: Literal[1]
     target: Target = Target()
+    build: list[str] = []  # host commands run from the project root before deploying (MCP: tiktik_build_deploy)
     deploy: list[DeployItem] = []
     workload: Optional[Workload] = None
     contracts: list[Contract]
