@@ -31,7 +31,10 @@ contracts:
     type: period
     thread: pedal_sensor/sample
     every: 5ms
-    jitter: 500us
+    # QEMU under nested virtualization (Hyper-V + WSL2 + KVM) delivered the 5 ms timer
+    # up to 0.8 ms late with nothing else competing (docs/m0-findings.md). Use 500us on
+    # hardware. The seeded bugs miss this by 30 ms or more.
+    jitter: 1ms
 
   - id: no-inversion
     description: The controller never waits while lower-priority work runs

@@ -128,6 +128,17 @@ def test_boosted_holder_is_not_an_inversion():
     assert _one(_inversion(30), INV).status == "PASS"
 
 
+def test_lower_priority_work_on_another_cpu_is_not_an_inversion():
+    """Regression (M0, 2-CPU QEMU target): io-sock running on CPU 1 was counted as inversion
+    time for a thread blocked on CPU 0 in the correct (none) build of the demo."""
+    recs = _base() + [
+        ev(0, "THREAD", "THRUNNING", 10, 1, 30), ev(1 * MS, "THREAD", "THSEM", 10, 1, 30),
+        {**ev(0, "THREAD", "THRUNNING", 20, 1, 5), "cpu": 1},
+        ev(4 * MS, "THREAD", "THRUNNING", 10, 1, 30), ev(5 * MS, "THREAD", "THNANOSLEEP", 10, 1, 30),
+        {**ev(6 * MS, "THREAD", "THNANOSLEEP", 20, 1, 5), "cpu": 1}]
+    assert _one(recs, INV).status == "PASS"
+
+
 def test_bounded_blocking_classification_and_medium_confidence():
     r = _one(_inversion(5), {"id": "b", "type": "max_blocked", "thread": "app/hi", "max": "1ms"})
     b = r.violations[0].blame

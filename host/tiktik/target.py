@@ -1,7 +1,6 @@
 """Talking to a QNX target over ssh.
 
-STATUS: written without access to a target. Exercise with `tiktik doctor` on the
-first day with a running QNX 8.0 image and fix whatever differs.
+Exercised against a QNX 8.0 QEMU x86_64 target (tiktik doctor, tiktik run).
 """
 
 from __future__ import annotations
@@ -54,13 +53,23 @@ class Target:
         return proc
 
     def push(self, src: str, dst: str) -> None:
-        self.ssh(f"mkdir -p {shlex.quote(dst)}")
+        """Copy a file, or every file in a directory, to `dst` on the target.
+
+        Files go to a staging directory first and are then renamed over the old ones.
+        Right after a run, QNX refused to open the demo binaries for writing, so copying
+        straight over them failed; a rename never opens the old file.
+        """
+        stage = dst.rstrip("/") + ".tiktik-new"
+        self.ssh(f"mkdir -p {shlex.quote(dst)} {shlex.quote(stage)}")
         sources = [str(p) for p in sorted(Path(src).glob("*"))] or [src]
         try:
-            subprocess.run(["scp", "-r", *_SSH_OPTS, *sources, f"{self.dest}:{dst}"],
+            subprocess.run(["scp", "-r", *_SSH_OPTS, *sources, f"{self.dest}:{stage}/"],
                            capture_output=True, text=True, timeout=120, check=True)
+        except subprocess.CalledProcessError as exc:
+            raise TargetError(f"scp {src} -> {dst} failed: {(exc.stderr or '').strip() or exc}") from exc
         except subprocess.SubprocessError as exc:
             raise TargetError(f"scp {src} -> {dst} failed: {exc}") from exc
+        self.ssh(f"mv -f {shlex.quote(stage)}/* {shlex.quote(dst)} && rmdir {shlex.quote(stage)}")
 
     def capture(self, duration_ns: int, out_path: Path) -> None:
         ms = max(1, duration_ns // 1_000_000)

@@ -168,8 +168,11 @@ def _no_inversion(model: Model, c: cfg.NoPriorityInversion, res: Result) -> None
             if iv.state not in BLOCKING:
                 continue
             res.samples += 1
+            # Lower-priority work on the CPU where the thread blocked. Work on other CPUs
+            # did not compete with it (known limit: a holder on another CPU is not followed).
             inverted = sum(r.end - r.start for r in model.running_between(iv.start, iv.end)
-                           if r.key != key and r.prio < iv.prio and not model.is_idle(r.key, r.prio))
+                           if r.key != key and r.cpu == iv.cpu and r.prio < iv.prio
+                           and not model.is_idle(r.key, r.prio))
             worst = max(worst, inverted)
             if inverted > c.max:
                 res.violations.append(Violation(iv.start, iv.end, inverted, c.max, key))
