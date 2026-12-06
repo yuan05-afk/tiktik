@@ -34,6 +34,7 @@
 #include <sys/neutrino.h>
 
 #include "tiktik.h"
+#include "spin.h"   /* burn_us(): CPU work without kernel calls */
 
 #define BBW_SHM        "/bbw_state"
 #define PERIOD_NS      5000000LL      /* pedal sample period: 5 ms */
@@ -90,6 +91,7 @@ static inline void thread_setup(const char *name, int prio, int policy)
     if (rc != EOK) { errno = rc; die("pthread_setname_np"); }
     /* The runmask must match a CPU cluster the system defines; CPU 0 alone is expected to. */
     if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)0x1) == -1) die("ThreadCtl(_NTO_TCTL_RUNMASK)");
+    spin_calibrate();
 }
 
 static inline int64_t now_ns(clockid_t clk)
@@ -97,14 +99,6 @@ static inline int64_t now_ns(clockid_t clk)
     struct timespec ts;
     clock_gettime(clk, &ts);
     return ts.tv_sec * NS_PER_SEC + ts.tv_nsec;
-}
-
-/* Consume CPU time (not wall time), so being preempted does not shorten the work.
- * VERIFY: CLOCK_THREAD_CPUTIME_ID resolution on the target is fine enough for 10 us bursts. */
-static inline void burn_us(long us)
-{
-    int64_t end = now_ns(CLOCK_THREAD_CPUTIME_ID) + us * 1000LL;
-    while (now_ns(CLOCK_THREAD_CPUTIME_ID) < end) { }
 }
 
 static inline void sleep_until(int64_t t_ns)

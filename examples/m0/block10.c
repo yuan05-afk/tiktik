@@ -1,7 +1,7 @@
 /*
  * Milestone 0: a trace with a known answer.
  *
- * Thread "holder" (prio 10) takes a mutex and keeps it for 10 ms of CPU time.
+ * Thread "holder" (prio 10) takes a mutex and keeps it for 10 ms of CPU work.
  * Thread "waiter" (prio 30) wakes 2 ms later and blocks on the same mutex, so the
  * trace must show waiter in the MUTEX state for about 8 ms, then RUNNING right
  * after holder unlocks. Marks bracket each round. Repeats ROUNDS times, 100 ms apart.
@@ -20,6 +20,7 @@
 #include <sys/neutrino.h>
 
 #include "tiktik.h"
+#include "spin.h"
 
 #define ROUNDS 20
 #define MS 1000000LL
@@ -55,6 +56,7 @@ static void setup(const char *name, int prio)
     rc = pthread_setname_np(pthread_self(), name);
     if (rc != EOK) die("pthread_setname_np", rc);
     if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)0x1) == -1) die("ThreadCtl", errno);
+    spin_calibrate();
 }
 
 static void *holder(void *arg)
@@ -65,8 +67,7 @@ static void *holder(void *arg)
         sleep_until(epoch + i * 100 * MS);
         pthread_mutex_lock(&lock);
         TIKTIK_MARK("hold_begin");
-        int64_t end = now(CLOCK_THREAD_CPUTIME_ID) + 10 * MS;
-        while (now(CLOCK_THREAD_CPUTIME_ID) < end) { }
+        burn_us(10000);
         TIKTIK_MARK("hold_end");
         pthread_mutex_unlock(&lock);
     }
