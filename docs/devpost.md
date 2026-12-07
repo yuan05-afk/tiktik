@@ -6,8 +6,8 @@ Paste section by section into the Devpost form. Every number below comes from a 
 
 ### Step 1 · Project overview
 
-- **Project name** (43 of 60): `Tiktik: unit tests for deadlines on QNX 8.0`
-- **Elevator pitch** (188 of 200): `Unit tests for deadlines on QNX 8.0. Write a timing contract, run it on a real QNX target, and get pass or fail plus the chain of threads that made you late. A coding agent can fix it too.`
+- **Project name** (32 of 60): `Tiktik: unit tests for deadlines`
+- **Elevator pitch** (155 of 200): `Write a timing contract, run it on a real QNX 8.0 target, and get pass or fail plus the chain of threads that made you late. A coding agent can fix it too.`
 - **Thumbnail** (3:2): `docs/img/devpost/01-finding.png`
 
 ### Step 2 · Project details
@@ -87,7 +87,7 @@ ElevenLabs for the video narration.
 
 ---
 
-## Tiktik: unit tests for deadlines on QNX 8.0
+## Tiktik: unit tests for deadlines
 
 **Tagline:** Write a timing requirement as a contract, run it against a QNX 8.0 target, and get pass/fail plus the chain of threads that made you late.
 
