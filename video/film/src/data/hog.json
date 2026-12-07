@@ -1,0 +1,281 @@
+{
+ "source": "samples/qnx-services/hog-high.json",
+ "unit": "s from the start of the wait",
+ "measured_s": 2.32,
+ "lanes": [
+  {
+   "thread": "io-sock/clock (0)",
+   "role": "victim",
+   "prio": 21,
+   "iv": [
+    [
+     -0.3477,
+     -0.304,
+     "RECEIVE",
+     21
+    ],
+    [
+     -0.304,
+     -0.304,
+     "READY",
+     21
+    ],
+    [
+     -0.304,
+     -0.3039,
+     "RUNNING",
+     21
+    ],
+    [
+     -0.3039,
+     -0.2019,
+     "RECEIVE",
+     21
+    ],
+    [
+     -0.2019,
+     -0.2019,
+     "READY",
+     21
+    ],
+    [
+     -0.2019,
+     -0.2017,
+     "RUNNING",
+     21
+    ],
+    [
+     -0.2017,
+     -0.094,
+     "RECEIVE",
+     21
+    ],
+    [
+     -0.094,
+     -0.094,
+     "READY",
+     21
+    ],
+    [
+     -0.094,
+     -0.0939,
+     "RUNNING",
+     21
+    ],
+    [
+     -0.0939,
+     -0.0159,
+     "RECEIVE",
+     21
+    ],
+    [
+     -0.0159,
+     -0.0159,
+     "READY",
+     21
+    ],
+    [
+     -0.0159,
+     -0.0159,
+     "RUNNING",
+     21
+    ],
+    [
+     -0.0159,
+     0.0,
+     "RECEIVE",
+     21
+    ],
+    [
+     0.0,
+     2.3178,
+     "READY",
+     21
+    ],
+    [
+     2.3178,
+     2.318,
+     "RUNNING",
+     21
+    ],
+    [
+     2.318,
+     2.318,
+     "READY",
+     21
+    ],
+    [
+     2.318,
+     2.318,
+     "RUNNING",
+     21
+    ],
+    [
+     2.318,
+     2.3185,
+     "READY",
+     21
+    ],
+    [
+     2.3185,
+     2.3185,
+     "RUNNING",
+     21
+    ],
+    [
+     2.3185,
+     2.3291,
+     "RECEIVE",
+     21
+    ],
+    [
+     2.3291,
+     2.3291,
+     "READY",
+     21
+    ],
+    [
+     2.3291,
+     2.3291,
+     "RUNNING",
+     21
+    ],
+    [
+     2.3291,
+     2.4261,
+     "RECEIVE",
+     21
+    ],
+    [
+     2.4261,
+     2.4261,
+     "READY",
+     21
+    ],
+    [
+     2.4261,
+     2.4262,
+     "RUNNING",
+     21
+    ],
+    [
+     2.4262,
+     2.5251,
+     "RECEIVE",
+     21
+    ],
+    [
+     2.5251,
+     2.5251,
+     "READY",
+     21
+    ],
+    [
+     2.5251,
+     2.5251,
+     "RUNNING",
+     21
+    ],
+    [
+     2.5251,
+     2.5271,
+     "RECEIVE",
+     21
+    ],
+    [
+     2.5271,
+     2.5271,
+     "READY",
+     21
+    ],
+    [
+     2.5271,
+     2.5271,
+     "RUNNING",
+     21
+    ],
+    [
+     2.5271,
+     2.5496,
+     "RECEIVE",
+     21
+    ]
+   ]
+  },
+  {
+   "thread": "sh/tid1",
+   "role": "interference",
+   "prio": 30,
+   "iv": [
+    [
+     -0.0089,
+     -0.005,
+     "READY",
+     30
+    ],
+    [
+     -0.005,
+     2.3295,
+     "RUNNING",
+     30
+    ]
+   ]
+  }
+ ],
+ "blame": {
+  "victim": {
+   "thread": "io-sock/clock (0)",
+   "prio": 21
+  },
+  "interference": [
+   {
+    "thread": "sh/tid1",
+    "prio": 30,
+    "ran_ns": 2281671449
+   },
+   {
+    "thread": "procnto-smp-instr/clock_cpu_0",
+    "prio": 254,
+    "ran_ns": 12883543
+   },
+   {
+    "thread": "tracelogger/tid3",
+    "prio": 63,
+    "ran_ns": 364331
+   },
+   {
+    "thread": "procnto-smp-instr/proc_pool_thread",
+    "prio": 63,
+    "ran_ns": 333585
+   },
+   {
+    "thread": "tracelogger/tid1",
+    "prio": 63,
+    "ran_ns": 157916
+   }
+  ],
+  "classification": "cpu_starvation_by_higher_priority"
+ },
+ "explanation": "io-sock/clock (0) (prio 21) waited 2.32 s for the CPU while it was ready to run. sh/tid1 (prio 30) ran for 2.28 s at an equal or higher priority and kept the CPU. Likely fix: Review the priority and scheduling policy of the interfering thread; it outranks the waiting thread.",
+ "contracts": [
+  {
+   "id": "net-stack-cpu-wait",
+   "status": "FAIL",
+   "measured": "2.32 s worst",
+   "limit": "2.00 ms"
+  },
+  {
+   "id": "net-stack-inversion",
+   "status": "PASS",
+   "measured": "0 ns worst",
+   "limit": "1.00 ms"
+  },
+  {
+   "id": "ping-cpu-wait",
+   "status": "FAIL",
+   "measured": "2.32 s worst",
+   "limit": "5.00 ms"
+  }
+ ],
+ "sh_lane_note": "sh/tid1 rebuilt from samples/qnx-services/hog-high.ndjson.gz with tiktik.model (the report keeps only the first 400 intervals per lane): 2,727 raw intervals, sub-ms slivers folded, ran 2.28 s inside the wait; exits at 2.33 s"
+}

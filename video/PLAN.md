@@ -1,6 +1,6 @@
 # Tiktik pitch film: intake and plan (draft for approval)
 
-Status: **plan only.** Nothing captured, rendered or voiced. Approve a storyline and the open decisions below first.
+Status: **built** (2026-12-07). The film follows `SCRIPT.md` v3; source, captions and upload copy are in `video/film/`, and `video/film/NOTE.md` lists what is real and what is designed. This file is kept as the plan of record.
 
 ## 1. Intake
 

@@ -1,0 +1,2003 @@
+{
+ "film": 164.86,
+ "lead": 0.8,
+ "tempo": 1.0,
+ "words": [
+  {
+   "word": "In",
+   "start": 0.8,
+   "end": 1.0
+  },
+  {
+   "word": "1997,",
+   "start": 1.0,
+   "end": 1.78
+  },
+  {
+   "word": "a",
+   "start": 2.52,
+   "end": 2.58
+  },
+  {
+   "word": "spacecraft",
+   "start": 2.58,
+   "end": 2.96
+  },
+  {
+   "word": "on",
+   "start": 2.96,
+   "end": 3.4
+  },
+  {
+   "word": "Mars",
+   "start": 3.4,
+   "end": 3.72
+  },
+  {
+   "word": "began",
+   "start": 3.72,
+   "end": 4.08
+  },
+  {
+   "word": "resetting",
+   "start": 4.08,
+   "end": 4.72
+  },
+  {
+   "word": "itself,",
+   "start": 4.72,
+   "end": 5.1
+  },
+  {
+   "word": "again",
+   "start": 5.38,
+   "end": 5.9
+  },
+  {
+   "word": "and",
+   "start": 5.9,
+   "end": 6.26
+  },
+  {
+   "word": "again.",
+   "start": 6.26,
+   "end": 6.66
+  },
+  {
+   "word": "Nothing",
+   "start": 7.3,
+   "end": 7.56
+  },
+  {
+   "word": "was",
+   "start": 7.56,
+   "end": 7.76
+  },
+  {
+   "word": "broken.",
+   "start": 7.76,
+   "end": 8.12
+  },
+  {
+   "word": "A",
+   "start": 8.62,
+   "end": 8.84
+  },
+  {
+   "word": "low",
+   "start": 8.84,
+   "end": 9.06
+  },
+  {
+   "word": "-priority",
+   "start": 9.06,
+   "end": 9.46
+  },
+  {
+   "word": "task",
+   "start": 9.46,
+   "end": 9.96
+  },
+  {
+   "word": "held",
+   "start": 9.96,
+   "end": 10.18
+  },
+  {
+   "word": "a",
+   "start": 10.18,
+   "end": 10.34
+  },
+  {
+   "word": "lock.",
+   "start": 10.34,
+   "end": 10.58
+  },
+  {
+   "word": "A",
+   "start": 11.1,
+   "end": 11.3
+  },
+  {
+   "word": "high",
+   "start": 11.3,
+   "end": 11.58
+  },
+  {
+   "word": "-priority",
+   "start": 11.58,
+   "end": 11.9
+  },
+  {
+   "word": "task",
+   "start": 11.9,
+   "end": 12.38
+  },
+  {
+   "word": "waited",
+   "start": 12.38,
+   "end": 12.62
+  },
+  {
+   "word": "for",
+   "start": 12.62,
+   "end": 12.92
+  },
+  {
+   "word": "it,",
+   "start": 12.92,
+   "end": 13.24
+  },
+  {
+   "word": "and",
+   "start": 13.38,
+   "end": 13.66
+  },
+  {
+   "word": "a",
+   "start": 13.66,
+   "end": 13.8
+  },
+  {
+   "word": "task",
+   "start": 13.8,
+   "end": 14.1
+  },
+  {
+   "word": "in",
+   "start": 14.1,
+   "end": 14.28
+  },
+  {
+   "word": "the",
+   "start": 14.28,
+   "end": 14.4
+  },
+  {
+   "word": "middle",
+   "start": 14.4,
+   "end": 14.64
+  },
+  {
+   "word": "kept",
+   "start": 14.64,
+   "end": 14.84
+  },
+  {
+   "word": "the",
+   "start": 14.84,
+   "end": 15.04
+  },
+  {
+   "word": "first",
+   "start": 15.04,
+   "end": 15.26
+  },
+  {
+   "word": "one",
+   "start": 15.26,
+   "end": 15.46
+  },
+  {
+   "word": "off",
+   "start": 15.46,
+   "end": 15.62
+  },
+  {
+   "word": "the",
+   "start": 15.62,
+   "end": 15.78
+  },
+  {
+   "word": "CPU.",
+   "start": 15.78,
+   "end": 16.08
+  },
+  {
+   "word": "Today,",
+   "start": 18.06,
+   "end": 18.38
+  },
+  {
+   "word": "on",
+   "start": 18.46,
+   "end": 18.66
+  },
+  {
+   "word": "CUNYX",
+   "start": 18.66,
+   "end": 19.1
+  },
+  {
+   "word": "8,",
+   "start": 19.1,
+   "end": 19.34
+  },
+  {
+   "word": "I",
+   "start": 19.66,
+   "end": 19.9
+  },
+  {
+   "word": "wrote",
+   "start": 19.9,
+   "end": 20.06
+  },
+  {
+   "word": "the",
+   "start": 20.06,
+   "end": 20.22
+  },
+  {
+   "word": "same",
+   "start": 20.22,
+   "end": 20.56
+  },
+  {
+   "word": "bug",
+   "start": 20.56,
+   "end": 20.84
+  },
+  {
+   "word": "into",
+   "start": 20.84,
+   "end": 21.12
+  },
+  {
+   "word": "a",
+   "start": 21.12,
+   "end": 21.38
+  },
+  {
+   "word": "Break",
+   "start": 21.38,
+   "end": 21.5
+  },
+  {
+   "word": "-by",
+   "start": 21.5,
+   "end": 21.72
+  },
+  {
+   "word": "-Wire",
+   "start": 21.72,
+   "end": 21.92
+  },
+  {
+   "word": "demo.",
+   "start": 21.92,
+   "end": 22.28
+  },
+  {
+   "word": "The",
+   "start": 22.92,
+   "end": 23.1
+  },
+  {
+   "word": "break",
+   "start": 23.1,
+   "end": 23.32
+  },
+  {
+   "word": "command",
+   "start": 23.32,
+   "end": 23.66
+  },
+  {
+   "word": "is",
+   "start": 23.66,
+   "end": 23.9
+  },
+  {
+   "word": "due",
+   "start": 23.9,
+   "end": 24.06
+  },
+  {
+   "word": "in",
+   "start": 24.06,
+   "end": 24.24
+  },
+  {
+   "word": "two",
+   "start": 24.24,
+   "end": 24.48
+  },
+  {
+   "word": "milliseconds.",
+   "start": 24.48,
+   "end": 24.9
+  },
+  {
+   "word": "It",
+   "start": 25.52,
+   "end": 25.72
+  },
+  {
+   "word": "leaves",
+   "start": 25.72,
+   "end": 25.98
+  },
+  {
+   "word": "after",
+   "start": 25.98,
+   "end": 26.28
+  },
+  {
+   "word": "24.",
+   "start": 26.28,
+   "end": 26.68
+  },
+  {
+   "word": "Nothing",
+   "start": 27.4,
+   "end": 27.8
+  },
+  {
+   "word": "crashes,",
+   "start": 27.8,
+   "end": 28.22
+  },
+  {
+   "word": "and",
+   "start": 28.72,
+   "end": 29.0
+  },
+  {
+   "word": "nothing",
+   "start": 29.0,
+   "end": 29.28
+  },
+  {
+   "word": "tells",
+   "start": 29.28,
+   "end": 29.56
+  },
+  {
+   "word": "you",
+   "start": 29.56,
+   "end": 29.78
+  },
+  {
+   "word": "why.",
+   "start": 29.78,
+   "end": 30.06
+  },
+  {
+   "word": "This",
+   "start": 30.06,
+   "end": 31.52
+  },
+  {
+   "word": "is",
+   "start": 31.52,
+   "end": 31.78
+  },
+  {
+   "word": "TIC",
+   "start": 31.78,
+   "end": 32.04
+  },
+  {
+   "word": "-TIC,",
+   "start": 32.04,
+   "end": 32.26
+  },
+  {
+   "word": "Unit",
+   "start": 32.62,
+   "end": 32.94
+  },
+  {
+   "word": "Test",
+   "start": 32.94,
+   "end": 33.22
+  },
+  {
+   "word": "for",
+   "start": 33.22,
+   "end": 33.5
+  },
+  {
+   "word": "Deadlines",
+   "start": 33.5,
+   "end": 33.92
+  },
+  {
+   "word": "on",
+   "start": 33.92,
+   "end": 34.18
+  },
+  {
+   "word": "CUNYX.",
+   "start": 34.18,
+   "end": 34.68
+  },
+  {
+   "word": "You",
+   "start": 35.08,
+   "end": 35.32
+  },
+  {
+   "word": "write",
+   "start": 35.32,
+   "end": 35.54
+  },
+  {
+   "word": "the",
+   "start": 35.54,
+   "end": 35.72
+  },
+  {
+   "word": "deadline",
+   "start": 35.72,
+   "end": 36.06
+  },
+  {
+   "word": "as",
+   "start": 36.06,
+   "end": 36.26
+  },
+  {
+   "word": "a",
+   "start": 36.26,
+   "end": 36.44
+  },
+  {
+   "word": "contract.",
+   "start": 36.44,
+   "end": 36.86
+  },
+  {
+   "word": "TIC",
+   "start": 37.6,
+   "end": 37.68
+  },
+  {
+   "word": "-TIC",
+   "start": 37.68,
+   "end": 37.86
+  },
+  {
+   "word": "reads",
+   "start": 37.86,
+   "end": 38.14
+  },
+  {
+   "word": "the",
+   "start": 38.14,
+   "end": 38.46
+  },
+  {
+   "word": "kernel's",
+   "start": 38.46,
+   "end": 38.78
+  },
+  {
+   "word": "own",
+   "start": 38.78,
+   "end": 39.02
+  },
+  {
+   "word": "trace",
+   "start": 39.02,
+   "end": 39.46
+  },
+  {
+   "word": "and",
+   "start": 39.46,
+   "end": 39.98
+  },
+  {
+   "word": "tells",
+   "start": 39.98,
+   "end": 40.2
+  },
+  {
+   "word": "you",
+   "start": 40.2,
+   "end": 40.44
+  },
+  {
+   "word": "who",
+   "start": 40.44,
+   "end": 40.66
+  },
+  {
+   "word": "made",
+   "start": 40.66,
+   "end": 40.88
+  },
+  {
+   "word": "you",
+   "start": 40.88,
+   "end": 41.06
+  },
+  {
+   "word": "late.",
+   "start": 41.06,
+   "end": 41.3
+  },
+  {
+   "word": "The",
+   "start": 41.78,
+   "end": 41.94
+  },
+  {
+   "word": "break",
+   "start": 41.94,
+   "end": 42.16
+  },
+  {
+   "word": "controller",
+   "start": 42.16,
+   "end": 42.62
+  },
+  {
+   "word": "at",
+   "start": 42.62,
+   "end": 43.04
+  },
+  {
+   "word": "priority",
+   "start": 43.04,
+   "end": 43.38
+  },
+  {
+   "word": "45",
+   "start": 43.38,
+   "end": 44.04
+  },
+  {
+   "word": "waited",
+   "start": 44.56,
+   "end": 44.84
+  },
+  {
+   "word": "on",
+   "start": 44.84,
+   "end": 45.08
+  },
+  {
+   "word": "a",
+   "start": 45.08,
+   "end": 45.28
+  },
+  {
+   "word": "semaphore",
+   "start": 45.28,
+   "end": 45.76
+  },
+  {
+   "word": "held",
+   "start": 45.76,
+   "end": 45.98
+  },
+  {
+   "word": "by",
+   "start": 45.98,
+   "end": 46.18
+  },
+  {
+   "word": "the",
+   "start": 46.18,
+   "end": 46.34
+  },
+  {
+   "word": "logger",
+   "start": 46.34,
+   "end": 46.56
+  },
+  {
+   "word": "at",
+   "start": 46.56,
+   "end": 46.98
+  },
+  {
+   "word": "priority",
+   "start": 46.98,
+   "end": 47.36
+  },
+  {
+   "word": "10,",
+   "start": 47.36,
+   "end": 47.8
+  },
+  {
+   "word": "while",
+   "start": 48.2,
+   "end": 48.5
+  },
+  {
+   "word": "telemetry",
+   "start": 48.5,
+   "end": 49.1
+  },
+  {
+   "word": "at",
+   "start": 49.1,
+   "end": 49.5
+  },
+  {
+   "word": "20",
+   "start": 49.5,
+   "end": 49.94
+  },
+  {
+   "word": "kept",
+   "start": 49.94,
+   "end": 50.38
+  },
+  {
+   "word": "the",
+   "start": 50.38,
+   "end": 50.56
+  },
+  {
+   "word": "logger",
+   "start": 50.56,
+   "end": 50.84
+  },
+  {
+   "word": "off",
+   "start": 50.84,
+   "end": 51.14
+  },
+  {
+   "word": "the",
+   "start": 51.14,
+   "end": 51.36
+  },
+  {
+   "word": "CPU.",
+   "start": 51.36,
+   "end": 51.66
+  },
+  {
+   "word": "A",
+   "start": 52.5,
+   "end": 52.7
+  },
+  {
+   "word": "semaphore",
+   "start": 52.7,
+   "end": 53.26
+  },
+  {
+   "word": "has",
+   "start": 53.26,
+   "end": 53.5
+  },
+  {
+   "word": "no",
+   "start": 53.5,
+   "end": 53.84
+  },
+  {
+   "word": "owner,",
+   "start": 53.84,
+   "end": 54.16
+  },
+  {
+   "word": "so",
+   "start": 54.38,
+   "end": 54.64
+  },
+  {
+   "word": "the",
+   "start": 54.64,
+   "end": 54.8
+  },
+  {
+   "word": "kernel",
+   "start": 54.8,
+   "end": 55.04
+  },
+  {
+   "word": "could",
+   "start": 55.04,
+   "end": 55.28
+  },
+  {
+   "word": "not",
+   "start": 55.28,
+   "end": 55.48
+  },
+  {
+   "word": "boost",
+   "start": 55.48,
+   "end": 55.74
+  },
+  {
+   "word": "it.",
+   "start": 55.74,
+   "end": 56.06
+  },
+  {
+   "word": "Mars,",
+   "start": 56.76,
+   "end": 56.92
+  },
+  {
+   "word": "all",
+   "start": 57.1,
+   "end": 57.44
+  },
+  {
+   "word": "over",
+   "start": 57.44,
+   "end": 57.7
+  },
+  {
+   "word": "again.",
+   "start": 57.7,
+   "end": 58.06
+  },
+  {
+   "word": "Every",
+   "start": 59.46,
+   "end": 59.78
+  },
+  {
+   "word": "number",
+   "start": 59.78,
+   "end": 60.08
+  },
+  {
+   "word": "comes",
+   "start": 60.08,
+   "end": 60.4
+  },
+  {
+   "word": "from",
+   "start": 60.4,
+   "end": 60.62
+  },
+  {
+   "word": "the",
+   "start": 60.62,
+   "end": 60.78
+  },
+  {
+   "word": "kernel.",
+   "start": 60.78,
+   "end": 61.06
+  },
+  {
+   "word": "One",
+   "start": 61.8,
+   "end": 61.9
+  },
+  {
+   "word": "command",
+   "start": 61.9,
+   "end": 62.3
+  },
+  {
+   "word": "deploys",
+   "start": 62.3,
+   "end": 62.84
+  },
+  {
+   "word": "to",
+   "start": 62.84,
+   "end": 62.96
+  },
+  {
+   "word": "the",
+   "start": 62.96,
+   "end": 63.08
+  },
+  {
+   "word": "target",
+   "start": 63.08,
+   "end": 63.46
+  },
+  {
+   "word": "where",
+   "start": 63.46,
+   "end": 63.98
+  },
+  {
+   "word": "TIC",
+   "start": 63.98,
+   "end": 64.24
+  },
+  {
+   "word": "-TIC",
+   "start": 64.24,
+   "end": 64.44
+  },
+  {
+   "word": "runs",
+   "start": 64.44,
+   "end": 64.74
+  },
+  {
+   "word": "as",
+   "start": 64.74,
+   "end": 64.98
+  },
+  {
+   "word": "a",
+   "start": 64.98,
+   "end": 65.2
+  },
+  {
+   "word": "CUNYX",
+   "start": 65.2,
+   "end": 65.48
+  },
+  {
+   "word": "resource",
+   "start": 65.48,
+   "end": 65.88
+  },
+  {
+   "word": "manager",
+   "start": 65.88,
+   "end": 66.38
+  },
+  {
+   "word": "and",
+   "start": 66.38,
+   "end": 66.92
+  },
+  {
+   "word": "drives",
+   "start": 66.92,
+   "end": 67.26
+  },
+  {
+   "word": "the",
+   "start": 67.26,
+   "end": 67.48
+  },
+  {
+   "word": "kernel",
+   "start": 67.48,
+   "end": 67.76
+  },
+  {
+   "word": "trace",
+   "start": 67.76,
+   "end": 68.02
+  },
+  {
+   "word": "API.",
+   "start": 68.02,
+   "end": 68.52
+  },
+  {
+   "word": "It",
+   "start": 69.32,
+   "end": 69.46
+  },
+  {
+   "word": "decodes",
+   "start": 69.46,
+   "end": 69.94
+  },
+  {
+   "word": "the",
+   "start": 69.94,
+   "end": 70.14
+  },
+  {
+   "word": "trace",
+   "start": 70.14,
+   "end": 70.44
+  },
+  {
+   "word": "exactly",
+   "start": 70.44,
+   "end": 70.98
+  },
+  {
+   "word": "as",
+   "start": 70.98,
+   "end": 71.34
+  },
+  {
+   "word": "CUNYX's",
+   "start": 71.34,
+   "end": 71.88
+  },
+  {
+   "word": "own",
+   "start": 71.88,
+   "end": 72.14
+  },
+  {
+   "word": "tools",
+   "start": 72.14,
+   "end": 72.48
+  },
+  {
+   "word": "do.",
+   "start": 72.48,
+   "end": 72.8
+  },
+  {
+   "word": "19",
+   "start": 73.48,
+   "end": 73.84
+  },
+  {
+   "word": ",371",
+   "start": 73.84,
+   "end": 74.92
+  },
+  {
+   "word": "events,",
+   "start": 74.92,
+   "end": 75.86
+  },
+  {
+   "word": "not",
+   "start": 76.28,
+   "end": 76.48
+  },
+  {
+   "word": "one",
+   "start": 76.48,
+   "end": 76.82
+  },
+  {
+   "word": "different.",
+   "start": 76.82,
+   "end": 77.2
+  },
+  {
+   "word": "And",
+   "start": 77.76,
+   "end": 77.96
+  },
+  {
+   "word": "on",
+   "start": 77.96,
+   "end": 78.06
+  },
+  {
+   "word": "a",
+   "start": 78.06,
+   "end": 78.24
+  },
+  {
+   "word": "system",
+   "start": 78.24,
+   "end": 78.52
+  },
+  {
+   "word": "flooded",
+   "start": 78.52,
+   "end": 78.92
+  },
+  {
+   "word": "with",
+   "start": 78.92,
+   "end": 79.2
+  },
+  {
+   "word": "kernel",
+   "start": 79.2,
+   "end": 79.48
+  },
+  {
+   "word": "calls",
+   "start": 79.48,
+   "end": 79.88
+  },
+  {
+   "word": "where",
+   "start": 79.88,
+   "end": 80.36
+  },
+  {
+   "word": "plain",
+   "start": 80.36,
+   "end": 80.68
+  },
+  {
+   "word": "tracing",
+   "start": 80.68,
+   "end": 81.12
+  },
+  {
+   "word": "dropped",
+   "start": 81.12,
+   "end": 81.44
+  },
+  {
+   "word": "40",
+   "start": 81.44,
+   "end": 81.88
+  },
+  {
+   "word": "million",
+   "start": 81.88,
+   "end": 82.06
+  },
+  {
+   "word": "events,",
+   "start": 82.06,
+   "end": 82.58
+  },
+  {
+   "word": "TIC",
+   "start": 83.3,
+   "end": 83.4
+  },
+  {
+   "word": "-TIC's",
+   "start": 83.4,
+   "end": 83.72
+  },
+  {
+   "word": "filtered",
+   "start": 83.72,
+   "end": 84.04
+  },
+  {
+   "word": "trace",
+   "start": 84.04,
+   "end": 84.52
+  },
+  {
+   "word": "dropped",
+   "start": 84.52,
+   "end": 84.96
+  },
+  {
+   "word": "none.",
+   "start": 84.96,
+   "end": 85.32
+  },
+  {
+   "word": "It",
+   "start": 86.62,
+   "end": 86.9
+  },
+  {
+   "word": "works",
+   "start": 86.9,
+   "end": 87.1
+  },
+  {
+   "word": "on",
+   "start": 87.1,
+   "end": 87.36
+  },
+  {
+   "word": "code",
+   "start": 87.36,
+   "end": 87.64
+  },
+  {
+   "word": "it",
+   "start": 87.64,
+   "end": 87.82
+  },
+  {
+   "word": "didn't",
+   "start": 87.82,
+   "end": 88.04
+  },
+  {
+   "word": "write,",
+   "start": 88.04,
+   "end": 88.28
+  },
+  {
+   "word": "too.",
+   "start": 88.44,
+   "end": 88.64
+  },
+  {
+   "word": "Pointed",
+   "start": 89.28,
+   "end": 89.62
+  },
+  {
+   "word": "at",
+   "start": 89.62,
+   "end": 89.76
+  },
+  {
+   "word": "CUNYX's",
+   "start": 89.76,
+   "end": 90.32
+  },
+  {
+   "word": "own",
+   "start": 90.32,
+   "end": 90.62
+  },
+  {
+   "word": "network",
+   "start": 90.62,
+   "end": 91.0
+  },
+  {
+   "word": "stack,",
+   "start": 91.0,
+   "end": 91.38
+  },
+  {
+   "word": "run",
+   "start": 91.82,
+   "end": 92.0
+  },
+  {
+   "word": "a",
+   "start": 92.0,
+   "end": 92.16
+  },
+  {
+   "word": "busy",
+   "start": 92.16,
+   "end": 92.4
+  },
+  {
+   "word": "loop",
+   "start": 92.4,
+   "end": 92.6
+  },
+  {
+   "word": "above",
+   "start": 92.6,
+   "end": 92.86
+  },
+  {
+   "word": "it,",
+   "start": 92.86,
+   "end": 93.32
+  },
+  {
+   "word": "and",
+   "start": 93.56,
+   "end": 93.68
+  },
+  {
+   "word": "TIC",
+   "start": 93.68,
+   "end": 93.96
+  },
+  {
+   "word": "-TIC",
+   "start": 93.96,
+   "end": 94.14
+  },
+  {
+   "word": "shows",
+   "start": 94.14,
+   "end": 94.44
+  },
+  {
+   "word": "the",
+   "start": 94.44,
+   "end": 94.7
+  },
+  {
+   "word": "stack",
+   "start": 94.7,
+   "end": 94.98
+  },
+  {
+   "word": "starved",
+   "start": 94.98,
+   "end": 95.44
+  },
+  {
+   "word": "of",
+   "start": 95.44,
+   "end": 95.64
+  },
+  {
+   "word": "the",
+   "start": 95.64,
+   "end": 95.78
+  },
+  {
+   "word": "CPU",
+   "start": 95.78,
+   "end": 96.18
+  },
+  {
+   "word": "for",
+   "start": 96.18,
+   "end": 96.54
+  },
+  {
+   "word": "over",
+   "start": 96.54,
+   "end": 96.76
+  },
+  {
+   "word": "two",
+   "start": 96.76,
+   "end": 97.04
+  },
+  {
+   "word": "seconds",
+   "start": 97.04,
+   "end": 97.48
+  },
+  {
+   "word": "and",
+   "start": 97.48,
+   "end": 98.0
+  },
+  {
+   "word": "names",
+   "start": 98.0,
+   "end": 98.24
+  },
+  {
+   "word": "the",
+   "start": 98.24,
+   "end": 98.44
+  },
+  {
+   "word": "loop.",
+   "start": 98.44,
+   "end": 98.66
+  },
+  {
+   "word": "If",
+   "start": 99.34,
+   "end": 99.44
+  },
+  {
+   "word": "a",
+   "start": 99.44,
+   "end": 99.6
+  },
+  {
+   "word": "trace",
+   "start": 99.6,
+   "end": 99.82
+  },
+  {
+   "word": "drops",
+   "start": 99.82,
+   "end": 100.12
+  },
+  {
+   "word": "events,",
+   "start": 100.12,
+   "end": 100.54
+  },
+  {
+   "word": "it",
+   "start": 100.94,
+   "end": 101.12
+  },
+  {
+   "word": "never",
+   "start": 101.12,
+   "end": 101.44
+  },
+  {
+   "word": "calls",
+   "start": 101.44,
+   "end": 101.74
+  },
+  {
+   "word": "that",
+   "start": 101.74,
+   "end": 101.94
+  },
+  {
+   "word": "a",
+   "start": 101.94,
+   "end": 102.08
+  },
+  {
+   "word": "pass.",
+   "start": 102.08,
+   "end": 102.32
+  },
+  {
+   "word": "Then",
+   "start": 103.58,
+   "end": 103.78
+  },
+  {
+   "word": "I",
+   "start": 103.78,
+   "end": 103.94
+  },
+  {
+   "word": "gave",
+   "start": 103.94,
+   "end": 104.1
+  },
+  {
+   "word": "the",
+   "start": 104.1,
+   "end": 104.26
+  },
+  {
+   "word": "break",
+   "start": 104.26,
+   "end": 104.5
+  },
+  {
+   "word": "bug",
+   "start": 104.5,
+   "end": 104.72
+  },
+  {
+   "word": "to",
+   "start": 104.72,
+   "end": 104.96
+  },
+  {
+   "word": "an",
+   "start": 104.96,
+   "end": 105.12
+  },
+  {
+   "word": "AI",
+   "start": 105.12,
+   "end": 105.42
+  },
+  {
+   "word": "coding",
+   "start": 105.42,
+   "end": 105.76
+  },
+  {
+   "word": "agent",
+   "start": 105.76,
+   "end": 106.14
+  },
+  {
+   "word": "with",
+   "start": 106.14,
+   "end": 106.58
+  },
+  {
+   "word": "one",
+   "start": 106.58,
+   "end": 106.82
+  },
+  {
+   "word": "instruction,",
+   "start": 106.82,
+   "end": 107.36
+  },
+  {
+   "word": "make",
+   "start": 108.08,
+   "end": 108.18
+  },
+  {
+   "word": "the",
+   "start": 108.18,
+   "end": 108.4
+  },
+  {
+   "word": "timing",
+   "start": 108.4,
+   "end": 108.7
+  },
+  {
+   "word": "contracts",
+   "start": 108.7,
+   "end": 109.28
+  },
+  {
+   "word": "pass.",
+   "start": 109.28,
+   "end": 109.7
+  },
+  {
+   "word": "No",
+   "start": 110.3,
+   "end": 110.54
+  },
+  {
+   "word": "shell,",
+   "start": 110.54,
+   "end": 110.86
+  },
+  {
+   "word": "only",
+   "start": 111.34,
+   "end": 111.6
+  },
+  {
+   "word": "TIC",
+   "start": 111.6,
+   "end": 111.94
+  },
+  {
+   "word": "-TIC's",
+   "start": 111.94,
+   "end": 112.22
+  },
+  {
+   "word": "tools",
+   "start": 112.22,
+   "end": 112.52
+  },
+  {
+   "word": "on",
+   "start": 112.52,
+   "end": 113.06
+  },
+  {
+   "word": "the",
+   "start": 113.06,
+   "end": 113.2
+  },
+  {
+   "word": "target.",
+   "start": 113.2,
+   "end": 113.52
+  },
+  {
+   "word": "It",
+   "start": 114.08,
+   "end": 114.32
+  },
+  {
+   "word": "ran",
+   "start": 114.32,
+   "end": 114.56
+  },
+  {
+   "word": "the",
+   "start": 114.56,
+   "end": 114.72
+  },
+  {
+   "word": "contracts,",
+   "start": 114.72,
+   "end": 115.3
+  },
+  {
+   "word": "read",
+   "start": 115.64,
+   "end": 115.86
+  },
+  {
+   "word": "the",
+   "start": 115.86,
+   "end": 116.02
+  },
+  {
+   "word": "blame",
+   "start": 116.02,
+   "end": 116.24
+  },
+  {
+   "word": "chain,",
+   "start": 116.24,
+   "end": 116.64
+  },
+  {
+   "word": "swap",
+   "start": 116.64,
+   "end": 117.38
+  },
+  {
+   "word": "the",
+   "start": 117.38,
+   "end": 117.62
+  },
+  {
+   "word": "semaphore",
+   "start": 117.62,
+   "end": 118.16
+  },
+  {
+   "word": "for",
+   "start": 118.16,
+   "end": 118.38
+  },
+  {
+   "word": "a",
+   "start": 118.38,
+   "end": 118.54
+  },
+  {
+   "word": "mutex",
+   "start": 118.54,
+   "end": 118.94
+  },
+  {
+   "word": "that",
+   "start": 118.94,
+   "end": 119.16
+  },
+  {
+   "word": "inherits",
+   "start": 119.16,
+   "end": 119.62
+  },
+  {
+   "word": "priority,",
+   "start": 119.62,
+   "end": 120.04
+  },
+  {
+   "word": "rebuilt,",
+   "start": 120.5,
+   "end": 121.08
+  },
+  {
+   "word": "redeployed,",
+   "start": 121.54,
+   "end": 122.32
+  },
+  {
+   "word": "and",
+   "start": 122.46,
+   "end": 122.6
+  },
+  {
+   "word": "ran",
+   "start": 122.6,
+   "end": 122.82
+  },
+  {
+   "word": "them",
+   "start": 122.82,
+   "end": 122.98
+  },
+  {
+   "word": "again.",
+   "start": 122.98,
+   "end": 123.28
+  },
+  {
+   "word": "24",
+   "start": 124.72,
+   "end": 125.12
+  },
+  {
+   "word": "milliseconds",
+   "start": 125.12,
+   "end": 125.64
+  },
+  {
+   "word": "became",
+   "start": 125.64,
+   "end": 126.12
+  },
+  {
+   "word": "594",
+   "start": 126.12,
+   "end": 127.28
+  },
+  {
+   "word": "microseconds,",
+   "start": 127.28,
+   "end": 127.98
+  },
+  {
+   "word": "four",
+   "start": 128.54,
+   "end": 128.84
+  },
+  {
+   "word": "failing",
+   "start": 128.84,
+   "end": 129.18
+  },
+  {
+   "word": "contracts,",
+   "start": 129.18,
+   "end": 129.82
+  },
+  {
+   "word": "five",
+   "start": 130.2,
+   "end": 130.42
+  },
+  {
+   "word": "passing",
+   "start": 130.42,
+   "end": 130.94
+  },
+  {
+   "word": "in",
+   "start": 130.94,
+   "end": 131.4
+  },
+  {
+   "word": "36",
+   "start": 131.4,
+   "end": 131.88
+  },
+  {
+   "word": "seconds.",
+   "start": 131.88,
+   "end": 132.4
+  },
+  {
+   "word": "It's",
+   "start": 133.48,
+   "end": 133.76
+  },
+  {
+   "word": "the",
+   "start": 133.76,
+   "end": 133.88
+  },
+  {
+   "word": "same",
+   "start": 133.88,
+   "end": 134.26
+  },
+  {
+   "word": "fix",
+   "start": 134.26,
+   "end": 134.54
+  },
+  {
+   "word": "engineers",
+   "start": 134.54,
+   "end": 134.98
+  },
+  {
+   "word": "uploaded",
+   "start": 134.98,
+   "end": 135.52
+  },
+  {
+   "word": "to",
+   "start": 135.52,
+   "end": 135.82
+  },
+  {
+   "word": "Mars,",
+   "start": 135.82,
+   "end": 136.04
+  },
+  {
+   "word": "priority",
+   "start": 136.7,
+   "end": 137.06
+  },
+  {
+   "word": "inheritance.",
+   "start": 137.06,
+   "end": 137.66
+  },
+  {
+   "word": "This",
+   "start": 138.24,
+   "end": 138.52
+  },
+  {
+   "word": "time",
+   "start": 138.52,
+   "end": 138.84
+  },
+  {
+   "word": "it",
+   "start": 138.84,
+   "end": 139.08
+  },
+  {
+   "word": "was",
+   "start": 139.08,
+   "end": 139.26
+  },
+  {
+   "word": "caught",
+   "start": 139.26,
+   "end": 139.6
+  },
+  {
+   "word": "and",
+   "start": 139.6,
+   "end": 140.02
+  },
+  {
+   "word": "fixed",
+   "start": 140.02,
+   "end": 140.38
+  },
+  {
+   "word": "on",
+   "start": 140.38,
+   "end": 140.84
+  },
+  {
+   "word": "the",
+   "start": 140.84,
+   "end": 140.98
+  },
+  {
+   "word": "ground.",
+   "start": 140.98,
+   "end": 141.24
+  },
+  {
+   "word": "A",
+   "start": 142.9,
+   "end": 143.14
+  },
+  {
+   "word": "model",
+   "start": 143.14,
+   "end": 143.42
+  },
+  {
+   "word": "can",
+   "start": 143.42,
+   "end": 143.66
+  },
+  {
+   "word": "explain",
+   "start": 143.66,
+   "end": 144.04
+  },
+  {
+   "word": "a",
+   "start": 144.04,
+   "end": 144.22
+  },
+  {
+   "word": "finding,",
+   "start": 144.22,
+   "end": 144.58
+  },
+  {
+   "word": "but",
+   "start": 144.88,
+   "end": 145.14
+  },
+  {
+   "word": "it",
+   "start": 145.14,
+   "end": 145.24
+  },
+  {
+   "word": "never",
+   "start": 145.24,
+   "end": 145.58
+  },
+  {
+   "word": "decides",
+   "start": 145.58,
+   "end": 146.0
+  },
+  {
+   "word": "one.",
+   "start": 146.0,
+   "end": 146.3
+  },
+  {
+   "word": "Every",
+   "start": 146.9,
+   "end": 147.2
+  },
+  {
+   "word": "name,",
+   "start": 147.2,
+   "end": 147.58
+  },
+  {
+   "word": "number,",
+   "start": 148.02,
+   "end": 148.14
+  },
+  {
+   "word": "and",
+   "start": 148.44,
+   "end": 148.52
+  },
+  {
+   "word": "API",
+   "start": 148.52,
+   "end": 148.98
+  },
+  {
+   "word": "it",
+   "start": 148.98,
+   "end": 149.2
+  },
+  {
+   "word": "writes",
+   "start": 149.2,
+   "end": 149.48
+  },
+  {
+   "word": "is",
+   "start": 149.48,
+   "end": 149.7
+  },
+  {
+   "word": "checked",
+   "start": 149.7,
+   "end": 150.0
+  },
+  {
+   "word": "against",
+   "start": 150.0,
+   "end": 150.28
+  },
+  {
+   "word": "the",
+   "start": 150.28,
+   "end": 150.5
+  },
+  {
+   "word": "trace",
+   "start": 150.5,
+   "end": 150.76
+  },
+  {
+   "word": "and",
+   "start": 150.76,
+   "end": 151.18
+  },
+  {
+   "word": "the",
+   "start": 151.18,
+   "end": 151.36
+  },
+  {
+   "word": "CUNYX",
+   "start": 151.36,
+   "end": 151.62
+  },
+  {
+   "word": "headers.",
+   "start": 151.62,
+   "end": 151.86
+  },
+  {
+   "word": "TIC",
+   "start": 152.7,
+   "end": 152.8
+  },
+  {
+   "word": "-TIC",
+   "start": 152.8,
+   "end": 152.98
+  },
+  {
+   "word": "is",
+   "start": 152.98,
+   "end": 153.16
+  },
+  {
+   "word": "open",
+   "start": 153.16,
+   "end": 153.52
+  },
+  {
+   "word": "source",
+   "start": 153.52,
+   "end": 153.88
+  },
+  {
+   "word": "with",
+   "start": 153.88,
+   "end": 154.44
+  },
+  {
+   "word": "a",
+   "start": 154.44,
+   "end": 154.66
+  },
+  {
+   "word": "step",
+   "start": 154.66,
+   "end": 154.82
+  },
+  {
+   "word": "-by",
+   "start": 154.82,
+   "end": 155.04
+  },
+  {
+   "word": "-step",
+   "start": 155.04,
+   "end": 155.28
+  },
+  {
+   "word": "code",
+   "start": 155.28,
+   "end": 155.62
+  },
+  {
+   "word": "lab",
+   "start": 155.62,
+   "end": 155.9
+  },
+  {
+   "word": "for",
+   "start": 155.9,
+   "end": 156.12
+  },
+  {
+   "word": "anyone",
+   "start": 156.12,
+   "end": 156.46
+  },
+  {
+   "word": "with",
+   "start": 156.46,
+   "end": 156.78
+  },
+  {
+   "word": "a",
+   "start": 156.78,
+   "end": 156.88
+  },
+  {
+   "word": "free",
+   "start": 156.88,
+   "end": 157.08
+  },
+  {
+   "word": "CUNYX",
+   "start": 157.08,
+   "end": 157.5
+  },
+  {
+   "word": "license.",
+   "start": 157.5,
+   "end": 157.86
+  },
+  {
+   "word": "TIC",
+   "start": 159.42,
+   "end": 159.52
+  },
+  {
+   "word": "-TIC,",
+   "start": 159.52,
+   "end": 159.86
+  },
+  {
+   "word": "deadlines,",
+   "start": 160.34,
+   "end": 160.64
+  },
+  {
+   "word": "tested.",
+   "start": 161.28,
+   "end": 161.54
+  }
+ ],
+ "beats": {
+  "CPU.#1": 16.08,
+  "why.#1": 30.06,
+  "again.#2": 58.06,
+  "none.#1": 85.32,
+  "pass.#1": 102.32,
+  "again.#3": 123.28,
+  "seconds.#1": 132.4,
+  "ground.#1": 141.24,
+  "license.#1": 157.86
+ }
+}

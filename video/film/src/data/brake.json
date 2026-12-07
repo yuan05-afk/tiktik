@@ -1,0 +1,538 @@
+{
+ "source": "video/runs/film-sem-lock.json (tiktik check on video/runs/film-sem-lock.ndjson.gz)",
+ "unit": "ms from the pedal_sample of the worst sample",
+ "window": [
+  -1.5,
+  26.5
+ ],
+ "measured_ms": 24.6,
+ "limit_ms": 2.0,
+ "end_ms": 24.6022,
+ "lanes": [
+  {
+   "thread": "diag_logger/main",
+   "role": "holder",
+   "prio": 10,
+   "iv": [
+    [
+     -1.5,
+     24.2296,
+     "READY",
+     10
+    ],
+    [
+     24.2296,
+     24.4441,
+     "RUNNING",
+     10
+    ],
+    [
+     24.4441,
+     26.5,
+     "READY",
+     10
+    ]
+   ]
+  },
+  {
+   "thread": "brake_ctrl/ctrl_loop",
+   "role": "victim",
+   "prio": 45,
+   "iv": [
+    [
+     -1.5,
+     0.0158,
+     "RECEIVE",
+     45
+    ],
+    [
+     0.0158,
+     0.2067,
+     "RUNNING",
+     45
+    ],
+    [
+     0.2067,
+     24.4432,
+     "SEM",
+     45
+    ],
+    [
+     24.4432,
+     24.4442,
+     "READY",
+     45
+    ],
+    [
+     24.4442,
+     24.4838,
+     "RUNNING",
+     45
+    ],
+    [
+     24.4838,
+     24.5907,
+     "REPLY",
+     45
+    ],
+    [
+     24.5907,
+     24.592,
+     "READY",
+     45
+    ],
+    [
+     24.592,
+     24.6045,
+     "RUNNING",
+     45
+    ],
+    [
+     24.6045,
+     24.6674,
+     "RECEIVE",
+     45
+    ],
+    [
+     24.6674,
+     24.896,
+     "RUNNING",
+     45
+    ],
+    [
+     24.896,
+     24.9554,
+     "READY",
+     45
+    ],
+    [
+     24.9554,
+     25.0248,
+     "RUNNING",
+     45
+    ],
+    [
+     25.0248,
+     25.1479,
+     "REPLY",
+     45
+    ],
+    [
+     25.1479,
+     25.1491,
+     "READY",
+     45
+    ],
+    [
+     25.1491,
+     25.1551,
+     "RUNNING",
+     45
+    ],
+    [
+     25.1551,
+     25.194,
+     "RECEIVE",
+     45
+    ],
+    [
+     25.194,
+     25.3819,
+     "RUNNING",
+     45
+    ],
+    [
+     25.3819,
+     25.4854,
+     "REPLY",
+     45
+    ],
+    [
+     25.4854,
+     25.486,
+     "READY",
+     45
+    ],
+    [
+     25.486,
+     25.4886,
+     "RUNNING",
+     45
+    ],
+    [
+     25.4886,
+     25.5227,
+     "RECEIVE",
+     45
+    ],
+    [
+     25.5227,
+     25.711,
+     "RUNNING",
+     45
+    ],
+    [
+     25.711,
+     25.8158,
+     "REPLY",
+     45
+    ],
+    [
+     25.8158,
+     25.8165,
+     "READY",
+     45
+    ],
+    [
+     25.8165,
+     25.8186,
+     "RUNNING",
+     45
+    ],
+    [
+     25.8186,
+     25.9076,
+     "RECEIVE",
+     45
+    ],
+    [
+     25.9076,
+     26.128,
+     "RUNNING",
+     45
+    ],
+    [
+     26.128,
+     26.2469,
+     "REPLY",
+     45
+    ],
+    [
+     26.2469,
+     26.2476,
+     "READY",
+     45
+    ],
+    [
+     26.2476,
+     26.2495,
+     "RUNNING",
+     45
+    ],
+    [
+     26.2495,
+     26.2781,
+     "RECEIVE",
+     45
+    ],
+    [
+     26.2781,
+     26.455,
+     "RUNNING",
+     45
+    ],
+    [
+     26.455,
+     26.5,
+     "REPLY",
+     45
+    ]
+   ]
+  },
+  {
+   "thread": "telemetry/compress",
+   "role": "interference",
+   "prio": 20,
+   "iv": [
+    [
+     -1.5,
+     -1.1196,
+     "RUNNING",
+     20
+    ],
+    [
+     -1.1196,
+     -1.0466,
+     "READY",
+     20
+    ],
+    [
+     -1.0466,
+     -0.1156,
+     "RUNNING",
+     20
+    ],
+    [
+     -0.1156,
+     0.2074,
+     "READY",
+     20
+    ],
+    [
+     0.2074,
+     0.2088,
+     "RUNNING",
+     20
+    ],
+    [
+     0.2088,
+     0.209,
+     "READY",
+     20
+    ],
+    [
+     0.209,
+     2.8923,
+     "RUNNING",
+     20
+    ],
+    [
+     2.8923,
+     2.9684,
+     "READY",
+     20
+    ],
+    [
+     2.9684,
+     4.9047,
+     "RUNNING",
+     20
+    ],
+    [
+     4.9047,
+     4.9757,
+     "READY",
+     20
+    ],
+    [
+     4.9757,
+     4.9778,
+     "RUNNING",
+     20
+    ],
+    [
+     4.9778,
+     4.9779,
+     "READY",
+     20
+    ],
+    [
+     4.9779,
+     8.9245,
+     "RUNNING",
+     20
+    ],
+    [
+     8.9245,
+     9.0361,
+     "READY",
+     20
+    ],
+    [
+     9.0361,
+     9.0376,
+     "RUNNING",
+     20
+    ],
+    [
+     9.0376,
+     9.0377,
+     "READY",
+     20
+    ],
+    [
+     9.0377,
+     9.8434,
+     "RUNNING",
+     20
+    ],
+    [
+     9.8434,
+     9.8899,
+     "READY",
+     20
+    ],
+    [
+     9.8899,
+     13.8689,
+     "RUNNING",
+     20
+    ],
+    [
+     13.8689,
+     13.9067,
+     "READY",
+     20
+    ],
+    [
+     13.9067,
+     13.9077,
+     "RUNNING",
+     20
+    ],
+    [
+     13.9077,
+     13.9079,
+     "READY",
+     20
+    ],
+    [
+     13.9079,
+     14.8435,
+     "RUNNING",
+     20
+    ],
+    [
+     14.8435,
+     14.8715,
+     "READY",
+     20
+    ],
+    [
+     14.8715,
+     17.8449,
+     "RUNNING",
+     20
+    ],
+    [
+     17.8449,
+     17.8697,
+     "READY",
+     20
+    ],
+    [
+     17.8697,
+     17.8701,
+     "RUNNING",
+     20
+    ],
+    [
+     17.8701,
+     17.8702,
+     "READY",
+     20
+    ],
+    [
+     17.8702,
+     19.8419,
+     "RUNNING",
+     20
+    ],
+    [
+     19.8419,
+     19.8674,
+     "READY",
+     20
+    ],
+    [
+     19.8674,
+     21.8453,
+     "RUNNING",
+     20
+    ],
+    [
+     21.8453,
+     21.8705,
+     "READY",
+     20
+    ],
+    [
+     21.8705,
+     21.8707,
+     "RUNNING",
+     20
+    ],
+    [
+     21.8707,
+     21.8708,
+     "READY",
+     20
+    ],
+    [
+     21.8708,
+     24.2285,
+     "RUNNING",
+     20
+    ],
+    [
+     24.2285,
+     26.5,
+     "SEM",
+     20
+    ]
+   ]
+  }
+ ],
+ "blame": {
+  "victim": {
+   "thread": "brake_ctrl/ctrl_loop",
+   "prio": 45
+  },
+  "wait": {
+   "t0": 3516495994,
+   "t1": 3540732517,
+   "ns": 24236523,
+   "state": "SEM"
+  },
+  "chain": [
+   {
+    "waiter": "brake_ctrl/ctrl_loop",
+    "state": "SEM",
+    "object": "shm:1:10931795870809978142:0x8",
+    "holder": "diag_logger/main",
+    "holder_prio": 10,
+    "confidence": "high"
+   }
+  ],
+  "interference": [
+   {
+    "thread": "telemetry/compress",
+    "prio": 20,
+    "ran_ns": 23573950
+   },
+   {
+    "thread": "procnto-smp-instr/clock_cpu_0",
+    "prio": 254,
+    "ran_ns": 196678
+   }
+  ],
+  "classification": "unbounded_priority_inversion",
+  "hints": [
+   "Guard this data with a mutex instead of a semaphore. QNX mutexes use priority inheritance by default; a semaphore has no owner to boost."
+  ]
+ },
+ "explanation": "brake_ctrl/ctrl_loop (prio 45) waited 24.24 ms on a semaphore held by diag_logger/main (prio 10). While it waited, telemetry/compress (prio 20) ran for 23.57 ms and kept the holder off the CPU. A semaphore has no owner, so the kernel could not boost the holder's priority. Likely fix: Guard this data with a mutex instead of a semaphore. QNX mutexes use priority inheritance by default; a semaphore has no owner to boost.",
+ "contracts": [
+  {
+   "id": "brake-latency",
+   "status": "FAIL",
+   "measured": "24.60 ms worst",
+   "limit": "2.00 ms"
+  },
+  {
+   "id": "sensor-period",
+   "status": "FAIL",
+   "measured": "30.13 ms worst gap",
+   "limit": "5.00 ms \u00b1 1.00 ms"
+  },
+  {
+   "id": "no-inversion",
+   "status": "FAIL",
+   "measured": "23.79 ms worst",
+   "limit": "200 \u00b5s"
+  },
+  {
+   "id": "ctrl-blocked",
+   "status": "FAIL",
+   "measured": "24.24 ms worst",
+   "limit": "1.00 ms"
+  },
+  {
+   "id": "telemetry-budget",
+   "status": "PASS",
+   "measured": "27 %",
+   "limit": "40 %"
+  }
+ ],
+ "events": 37709
+}

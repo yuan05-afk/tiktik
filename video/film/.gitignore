@@ -1,0 +1,8 @@
+node_modules/
+look/
+out/*.mp4
+out/*.jpg
+out/render.log
+public/audio/*.wav
+audio/*.wav
+capture/
