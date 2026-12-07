@@ -13,6 +13,12 @@
 **QNX Global Hackathon** submission. Built by **Yuan Andrei C. Mariano**.
 
 <p align="center">
+  <a href="https://youtu.be/tCl4n11rR9Y"><img src="docs/img/video.png" width="640" alt="Watch the 2:34 demo film: 24 ms became 594 µs. The 1997 Mars bug, caught on QNX 8.0." /></a>
+</p>
+
+<p align="center"><b><a href="https://youtu.be/tCl4n11rR9Y">Watch the demo film (2:34)</a></b>: the 1997 Mars bug, recreated on QNX 8.0, caught by Tiktik and fixed by a coding agent.</p>
+
+<p align="center">
   <img src="docs/img/report-finding.png" width="880" alt="Tiktik report for a real QNX 8.0 capture: unbounded priority inversion. brake_ctrl/ctrl_loop (prio 45) waited 25.37 ms on a semaphore held by diag_logger/main (prio 10) while telemetry/compress (prio 20) ran for 24.64 ms. Below, a timeline of the four threads involved." />
 </p>
 

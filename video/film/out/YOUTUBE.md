@@ -1,5 +1,7 @@
 # YouTube upload copy (v5)
 
+Published: https://youtu.be/tCl4n11rR9Y (2026-12-07).
+
 Upload `tiktik-v5.mp4`, the thumbnail `tiktik-v5-thumbnail.png` and the captions `tiktik-v5.en.srt` (Subtitles → Upload file → With timing, English). Visibility: **Public** (the Devpost form rejects unlisted, private and password-protected videos). Nothing is burned in; YouTube shows the captions.
 
 When YouTube asks about altered or synthetic content, answer **Yes**. The narration is a synthetic voice (ElevenLabs) and the score was generated with ElevenLabs Music.

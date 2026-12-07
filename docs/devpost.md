@@ -1,6 +1,6 @@
-# Devpost write-up (draft)
+# Devpost write-up
 
-Paste section by section into the Devpost form. Every number below comes from a run recorded in this repository (`docs/agent-loop.md`, `docs/m0-findings.md`, `samples/qnx/`). Fill in the video link marked TODO before submitting.
+Paste section by section into the Devpost form. Every number below comes from a run recorded in this repository (`docs/agent-loop.md`, `docs/m0-findings.md`, `samples/qnx/`).
 
 ## Form fields, in the order Devpost asks
 
@@ -18,7 +18,7 @@ Paste section by section into the Devpost form. Every number below comes from a 
   - https://github.com/yuan05-afk/tiktik
   - https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md
 - **Image gallery** (3:2, in this order): `docs/img/devpost/01-finding.png`, `02-contracts.png`, `03-starvation.png`, `04-pass.png`, `05-pipeline.png`
-- **Demo video URL:** TODO (YouTube, public)
+- **Demo video URL:** https://youtu.be/tCl4n11rR9Y
 
 ### Step 3 · Additional info (for judges, not public)
 
@@ -74,7 +74,7 @@ Tiktik is a host-based tool for QNX 8.0 with an on-target agent; it runs against
 - procfs DCMD_PROC_MAPINFO on /proc/<pid>/as: one identity for a semaphore shared by several processes (agent/src/tiktik_agent.c, maps_of()).
 - ClockCycles() and SYSPAGE_ENTRY(qtime): CPU work without kernel calls, so the trace does not overflow (examples/common/spin.h).
 
-Evidence: real captures from the QNX 8.0 target in samples/qnx/; commands and raw output in docs/m0-findings.md; verified results in docs/STATUS.md; the README section "QNX 8.0 technology used" maps each item to its file. In the video: TODO (timestamps of the QEMU console and the run on the target).
+Evidence: real captures from the QNX 8.0 target in samples/qnx/; commands and raw output in docs/m0-findings.md; verified results in docs/STATUS.md; the README section "QNX 8.0 technology used" maps each item to its file. In the video (https://youtu.be/tCl4n11rR9Y): 1:13-1:17 the real session on the QNX 8.0 QEMU target over ssh, recorded 7 Dec 2026 and played at 4x (`uname -a` shows QNX 8.0.0, then `tiktik run --bug sem-lock` and `cat /dev/tiktik/status` with 0 dropped events); 1:17-1:21 the agent's decoding against QNX's traceprinter, 19,371 of 19,371 events identical; 1:25-1:57 the coding agent's recorded session on the target, 24.36 ms to 594 µs.
 ```
 
 **Which AI tools have you leveraged** (paste):
@@ -188,7 +188,7 @@ tiktik check samples/qnx/none.ndjson.gz                            # passes
 ## Links
 
 - Code: https://github.com/yuan05-afk/tiktik (Apache-2.0)
-- Video: TODO
+- Video (2:34): https://youtu.be/tCl4n11rR9Y
 - Codelab: https://github.com/qnx/codelabs/pull/104 (repo copy: `codelab/catch-priority-inversion-qnx8/`)
 
 ## Built with

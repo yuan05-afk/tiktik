@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 (session 5, latest: the pitch film v5, a black-and-white keynote cut with a use-case act, replaces v2 as the film to upload; before that: film v2, live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5, latest: film v5 published on YouTube (https://youtu.be/tCl4n11rR9Y); the pitch film v5, a black-and-white keynote cut with a use-case act, replaced v2; before that: film v2, live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -102,7 +102,7 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
-1. Video: v5 built (`video/film/out/tiktik-v5.mp4`, not committed). Watch it once with sound, then upload to YouTube as **Public** with `video/film/out/YOUTUBE.md` (title, description, chapters, `tiktik-v5.en.srt`, `tiktik-v5-thumbnail.png`; answer Yes to synthetic content).
-2. Paste `docs/devpost.md` into the Devpost form; add the video link (the codelab link is filled in).
+1. Video: done. v5 is on YouTube: https://youtu.be/tCl4n11rR9Y (uploaded 2026-12-07 with `video/film/out/YOUTUBE.md`; linked from the README and `docs/devpost.md`).
+2. Paste `docs/devpost.md` into the Devpost form (the video and codelab links are filled in) and submit by Dec 14.
 3. Watch qnx/codelabs#104 for review comments.
 4. If time remains: Raspberry Pi run (no hardware so far).
