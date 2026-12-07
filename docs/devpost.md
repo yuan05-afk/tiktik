@@ -159,31 +159,35 @@ How it works: the agent traces and decodes on the QNX 8.0 target; the host check
 
 https://youtu.be/tCl4n11rR9Y
 
-# Submitter type
+# Submitter Type
 
 Individual
 
-# Country of residence
+# Submitter Country of Residence
 
 Philippines
 
-# New or existing project
+# If Submitting On Behalf Of An Organization, What Is The Organization Name?
+
+(leave blank)
+
+# Is your project new, or did it exist before November 2, 2026?
 
 New
+
+# If it existed before, explain what already existed and what you built or changed during the submission period
+
+N/A
 
 # Category
 
 Developer Tooling & Host Tools
 
-# Repository URL
+# Provide a URL to your public code repository on GitHub, GitLab or Bitbucket
 
 https://github.com/yuan05-afk/tiktik
 
-# Codelab URL
-
-https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md
-
-# Build and run instructions
+# Build and run instructions: QNX version, target (hardware or QEMU), and toolchain used
 
 ```
 QNX version: QNX SDP 8.0 (the target reports QNX 8.0.0), through a free non-commercial QNX Everywhere licence.
@@ -207,7 +211,7 @@ Run it on a QNX 8.0 target:
 Full steps (libvirt network, ssh key): README, section "Run it on a QNX 8.0 target".
 ```
 
-# How the project meets the main technology requirement
+# Explain how your project meets the main technology requirement
 
 ```
 Tiktik is a host-based tool for QNX 8.0 with an on-target agent. It builds, deploys, traces and tests software on a real QNX 8.0 target.
@@ -229,7 +233,27 @@ Evidence: real captures from the QNX 8.0 target in samples/qnx/; commands and ra
 In the video (https://youtu.be/tCl4n11rR9Y): 1:13-1:17 the real session on the QNX 8.0 QEMU target over ssh, recorded 7 Dec 2026 and played at 4x (`uname -a` shows QNX 8.0.0, then `tiktik run --bug sem-lock` and `cat /dev/tiktik/status` with 0 dropped events); 1:17-1:21 the agent's decoding against QNX's traceprinter, 19,371 of 19,371 events identical; 1:25-1:57 the coding agent's recorded session on the target, 24.36 ms to 594 µs.
 ```
 
-# Which AI tools have you leveraged
+# Upstream project URL (Open-Source Contribution & Ports only)
+
+(leave blank)
+
+# Pull request URL, if you opened one (Open-Source Contribution & Ports only)
+
+(leave blank)
+
+# Link to your codelab (Best Codelab / Tutorial only)
+
+https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md
+
+# How likely are you to use QNX again, at work or in your personal projects?
+
+Very likely
+
+# How much did this hackathon help you develop new skills or knowledge?
+
+Significantly
+
+# Which AI tools have you leveraged while working on this project?
 
 ```
 Claude Code (Anthropic Claude models) as my pair programmer for the host engine, the agent, tests, docs and reviews, and as the AI coding agent in the recorded demo, where it fixes the priority inversion through Tiktik's MCP tools (docs/agent-loop.md).
@@ -237,10 +261,8 @@ Groq (openai/gpt-oss-120b) as the live model behind `tiktik explain` and `tiktik
 ElevenLabs for the video's narration (synthetic voice) and its original music score.
 ```
 
-# Will you use QNX again
+# Eligibility checkboxes
 
-Very likely
-
-# How much did you learn
-
-Significantly
+- [x] I am at least the age of majority where I reside (18+).
+- [x] I am from an eligible jurisdiction to compete (Philippines).
+- [x] I am not an employee, representative or agent of the Promotion Entities (sponsor, administrator or any affiliates).
