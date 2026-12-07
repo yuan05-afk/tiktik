@@ -1,0 +1,142 @@
+[
+{
+"tp": ":THRUNNING pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304fdd878f4",
+"ag": "{\"k\":\"ev\",\"t\":1036277849,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":1,\"tid\":1,\"prio\":0}"
+},
+{
+"tp": ":THREADY pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fdef69be",
+"ag": "{\"k\":\"ev\",\"t\":1036837126,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THREADY pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304fdef6b6a",
+"ag": "{\"k\":\"ev\",\"t\":1036837285,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":1,\"prio\":0}"
+},
+{
+"tp": ":THRUNNING pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fdf00228",
+"ag": "{\"k\":\"ev\",\"t\":1036851641,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THINTR pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fdf074ee",
+"ag": "{\"k\":\"ev\",\"t\":1036862571,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THINTR\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THRUNNING pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304fdf075fc",
+"ag": "{\"k\":\"ev\",\"t\":1036862671,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":1,\"tid\":1,\"prio\":0}"
+},
+{
+"tp": ":THREADY pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fe968914",
+"ag": "{\"k\":\"ev\",\"t\":1040911465,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THREADY pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304fe9690fa",
+"ag": "{\"k\":\"ev\",\"t\":1040912217,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":1,\"prio\":0}"
+},
+{
+"tp": ":THRUNNING pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fe980ae8",
+"ag": "{\"k\":\"ev\",\"t\":1040948208,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THREADY pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fe988d24",
+"ag": "{\"k\":\"ev\",\"t\":1040960611,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THINTR pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304fe98d46c",
+"ag": "{\"k\":\"ev\",\"t\":1040967399,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THINTR\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THRUNNING pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fe98d5e8",
+"ag": "{\"k\":\"ev\",\"t\":1040967541,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THREPLY pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fe9aa132",
+"ag": "{\"k\":\"ev\",\"t\":1041011280,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREPLY\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fe9aa40a",
+"ag": "{\"k\":\"ev\",\"t\":1041011550,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THREPLY pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea45e18",
+"ag": "{\"k\":\"ev\",\"t\":1041248683,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREPLY\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:6504470 tid:2 priority:45 policy:2",
+"tp_t": "t:0x304fea4625c",
+"ag": "{\"k\":\"ev\",\"t\":1041249089,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504470,\"tid\":2,\"prio\":45}"
+},
+{
+"tp": ":THREADY pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea95f48",
+"ag": "{\"k\":\"ev\",\"t\":1041370693,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRECEIVE pid:6504470 tid:2 priority:45 policy:2",
+"tp_t": "t:0x304fea96576",
+"ag": "{\"k\":\"ev\",\"t\":1041371281,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRECEIVE\",\"pid\":6504470,\"tid\":2,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea96708",
+"ag": "{\"k\":\"ev\",\"t\":1041371431,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THREADY pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea96cee",
+"ag": "{\"k\":\"ev\",\"t\":1041371993,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea96e26",
+"ag": "{\"k\":\"ev\",\"t\":1041372109,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THREADY pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea99270",
+"ag": "{\"k\":\"ev\",\"t\":1041375565,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRECEIVE pid:6504471 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea995e0",
+"ag": "{\"k\":\"ev\",\"t\":1041375892,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRECEIVE\",\"pid\":6504471,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304fea996c0",
+"ag": "{\"k\":\"ev\",\"t\":1041375975,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRECEIVE pid:6504475 tid:1 priority:45 policy:2",
+"tp_t": "t:0x304feaa23b0",
+"ag": "{\"k\":\"ev\",\"t\":1041389397,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRECEIVE\",\"pid\":6504475,\"tid\":1,\"prio\":45}"
+},
+{
+"tp": ":THRUNNING pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304feaa2496",
+"ag": "{\"k\":\"ev\",\"t\":1041389483,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THRUNNING\",\"pid\":1,\"tid\":1,\"prio\":0}"
+},
+{
+"tp": ":THREADY pid:1 tid:5 priority:254 policy:8",
+"tp_t": "t:0x304febde166",
+"ag": "{\"k\":\"ev\",\"t\":1041870672,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":5,\"prio\":254}"
+},
+{
+"tp": ":THREADY pid:1 tid:1 priority:0 policy:1",
+"tp_t": "t:0x304febde560",
+"ag": "{\"k\":\"ev\",\"t\":1041871050,\"cpu\":0,\"c\":\"THREAD\",\"e\":\"THREADY\",\"pid\":1,\"tid\":1,\"prio\":0}"
+}
+]

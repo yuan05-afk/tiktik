@@ -9,13 +9,14 @@ import { join } from 'node:path';
 const [id, out, ...secs] = process.argv.slice(2);
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const serveUrl = await bundle({ entryPoint: join(root, 'src/index.ts') });
-const composition = await selectComposition({ serveUrl, id });
+const inputProps = { silent: true };
+const composition = await selectComposition({ serveUrl, id, inputProps });
 const dir = join(root, 'look', 'stills-tmp');
 mkdirSync(dir, { recursive: true });
 const files = [];
 for (const [i, s] of secs.entries()) {
   const file = join(dir, `s${String(i).padStart(2, '0')}.png`);
-  await renderStill({ serveUrl, composition, frame: Math.round(Number(s) * composition.fps), output: file, scale: 0.5 });
+  await renderStill({ serveUrl, composition, frame: Math.round(Number(s) * composition.fps), output: file, scale: 0.5, inputProps });
   files.push(file);
   process.stdout.write(`${s} `);
 }

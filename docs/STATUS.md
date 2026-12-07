@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 (session 5, later: the pitch film is built, `video/film/`; before that: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5, later: the pitch film v2 is built, `video/film/`, after v1 was rejected for its look; before that: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -29,7 +29,7 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
 | Agent loop | A coding agent (headless, MCP tools plus Read/Edit/Grep/Glob, no shell) took the seeded sem-lock build from 4 failing contracts to 5 passing in 13 turns, 36 s, on the target. Full record: `docs/agent-loop.md` |
 | Codelab | `codelab/catch-priority-inversion-qnx8/` (QNX codelab format). Every command and output re-run from a fresh clone of the public repo on the target, including the raw `tracelogger`/`traceprinter` step |
-| Pitch film | `video/film/` (Remotion source, captions, thumbnail, YouTube copy, `NOTE.md` ledger of real vs designed). 2:44.86, 1080p60, burned-in captions, ElevenLabs narration (one take). Device shot: a real `tiktik run --bug sem-lock` session recorded on the target with `script --log-timing` (`video/runs/rec-session.*`), played ×2 with a clock. The MP4 itself is not committed (render with `npm run final`) |
+| Pitch film | `video/film/` (Remotion source in `src/v2/`, mix tool, captions, thumbnail, YouTube copy, `NOTE.md` ledger of real vs designed). v2, 2:47.88, 1080p60: dark "Telemetry" look, ElevenLabs narration (voice Sully, one take, script v4) and an original ElevenLabs Music score with synthesized sound design, mixed to -14 LUFS; no burned-in captions (YouTube shows the SRT). Adds an act on why QNX makes Tiktik possible (the microkernel). Device shot: the real `tiktik run --bug sem-lock` session recorded on the target (`video/runs/rec-session.*`), played ×3. Rules pass (Devpost overview, PRD §13): under 3 min, original music, no third-party logos (GitHub header cropped off the screenshots), every speed-up labelled, the real HTML report and the real INCONCLUSIVE rule from `contracts.py` on screen instead of designed stand-ins. v1 (cream, burned-in captions) was rejected and lives in git history. The MP4 itself is not committed |
 | Late-wakeup blame | A period miss where the thread was barely blocked is labelled `late_wakeup` (timer delivered late) instead of being pinned on a short wait. Regression tests |
 
 ## Bugs the target exposed (all fixed, each with a regression test or a measurement)

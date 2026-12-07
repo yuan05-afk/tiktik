@@ -10,7 +10,8 @@ BURN = out.endswith('.json')
 MAX = 58 if BURN else 84
 script = re.sub(r'\[[^\]]*\]', ' ', open(script_path, encoding='utf-8').read()).replace('...', '…').split()
 heard = json.load(open(words_path, encoding='utf-8'))
-norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
+ALIAS = {'tictic': 'tiktik', 'tictics': 'tiktiks', 'cunyx': 'qnx', 'cunyxs': 'qnxs', 'break': 'brake', 'breaks': 'brakes', 'pointed': 'point', 'plane': 'plain'}  # how ASR heard the narrator
+norm = lambda w: (lambda n: ALIAS.get(n, n))(re.sub(r'[^a-z0-9]', '', w.lower()))
 
 # Align script words to heard words in order; a script word with no match takes its neighbour's time.
 times, j = [], 0

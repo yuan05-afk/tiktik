@@ -1,3 +1,9 @@
+# Script v4, as recorded (film v2)
+
+v4 (2026-12-07) replaces v3 after the v1 film was rejected for its look and lack of emotion. Changes: a new voice (ElevenLabs "Sully", eleven_v4, one take), an act that explains why QNX makes Tiktik possible (the microkernel: drivers, the network stack and apps are separate processes talking through a tiny kernel, so the kernel sees every message, lock and switch), the road stakes (60 mph, almost two more feet), an original score and no burned-in captions. The text sent to ElevenLabs is `video/voice/vo-v4.txt` (phonetic spellings: "Cue-nix" for QNX, "Tick-tick" for Tiktik); the caption text with real spellings is `video/film/voice/captions-v4.txt`. Every number still comes from the sources in the v3 table below; the film ledger is `video/film/NOTE.md`.
+
+The v3 plan follows for history.
+
 # Script v3, storyline A "The 24 ms bar", Mars cold open (voice not generated yet)
 
 v3 (2026-12-07): a cold open on Mars Pathfinder (1997), the best-known priority inversion, which has the same shape as the demo's bug and the same fix. The film opens on Mars and closes on "caught on the ground". Every number is now pinned to committed evidence, so capture day cannot contradict the voice:

@@ -1,0 +1,17 @@
+[hushed] July, 1997. A spacecraft on Mars began resetting itself. Again... and again. Nothing was broken. A low-priority task held a lock. A high-priority task waited for it. And a task in the middle kept the first one off the CPU.
+
+[tense] Today, on QNX 8, I wrote the same bug into a brake-by-wire demo. The brake command is due in 2 milliseconds. It leaves after... 24. At 60 miles an hour, that's almost two more feet before the brakes even begin. Nothing crashes. And nothing tells you why.
+
+[confident] This is Tiktik: unit tests for deadlines on QNX. You write the deadline as a contract. Tiktik reads the kernel's own trace, and tells you who made you late. The brake controller waited on a semaphore held by the logger, while telemetry kept the logger off the CPU. A semaphore has no owner, so the kernel couldn't boost it. Mars, all over again.
+
+[curious] How can Tiktik see that? Because QNX is a microkernel. Drivers, the network stack, your app: each is its own process, talking through a tiny kernel. So the kernel sees every message, every lock, every switch. [confident] Tiktik listens. It runs on the target as a QNX resource manager, and drives the kernel trace API. Its decoding matches QNX's own tools, event for event. Flood the system with kernel calls, and plain tracing drops 40 million events. Tiktik's filtered trace drops none.
+
+Point it at QNX's own network stack under a busy loop, and Tiktik shows the stack starved for over 2 seconds, and names the loop. And if a trace ever drops events, it never calls that a pass.
+
+[curious] Then I gave the brake bug to an AI coding agent, with one instruction: make the timing contracts pass. No shell. Only Tiktik's tools. It ran the contracts, read the blame chain, swapped the semaphore for a mutex that inherits priority, rebuilt, redeployed, and ran them again.
+
+[confident] 24 milliseconds... became 594 microseconds. Four failing contracts. Five passing. In 36 seconds. [warmly] It's the same fix engineers uploaded to Mars: priority inheritance. This time, it was caught, and fixed, on the ground.
+
+A model can explain a finding, but it never decides one. Every name, number and API it writes is checked against the trace and the QNX headers. Tiktik is open source, with a codelab for anyone with a free QNX license.
+
+Tiktik. Deadlines, tested.
