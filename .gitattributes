@@ -1,0 +1,4 @@
+# Language stats: count the tool (Python host, C agent), not generated reports or the film source.
+samples/**/*.html linguist-generated
+video/** linguist-documentation
+docs/img/src/** linguist-documentation
