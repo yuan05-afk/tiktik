@@ -13,7 +13,7 @@
 **QNX Global Hackathon** submission. Built by **Yuan Andrei C. Mariano**.
 
 <p align="center">
-  <a href="https://youtu.be/tCl4n11rR9Y"><img src="docs/img/video.png" width="640" alt="Watch the 2:34 demo film: 24 ms became 594 µs. The 1997 Mars bug, caught on QNX 8.0." /></a>
+  <a href="https://youtu.be/tCl4n11rR9Y"><img src="docs/img/video.png" width="640" alt="Watch the 2:34 demo film: The bug that reset Mars. 24 ms became 594 µs, caught and fixed on QNX 8.0." /></a>
 </p>
 
 <p align="center"><b><a href="https://youtu.be/tCl4n11rR9Y">Watch the demo film (2:34)</a></b>: the 1997 Mars bug, recreated on QNX 8.0, caught by Tiktik and fixed by a coding agent.</p>
@@ -22,7 +22,7 @@
   <img src="docs/img/report-finding.png" width="880" alt="Tiktik report for a real QNX 8.0 capture: unbounded priority inversion. brake_ctrl/ctrl_loop (prio 45) waited 25.37 ms on a semaphore held by diag_logger/main (prio 10) while telemetry/compress (prio 20) ran for 24.64 ms. Below, a timeline of the four threads involved." />
 </p>
 
-> **Everything on this page was run on QNX 8.0.** The captures, screenshots and numbers come from a QNX SDP 8.0 QEMU x86_64 target and are checked into `samples/qnx/`. Durations from a virtual machine are labelled indicative in every output. What is and is not verified is listed in [`docs/STATUS.md`](docs/STATUS.md).
+**Everything on this page was run on QNX 8.0.** The captures, screenshots and numbers come from a QNX SDP 8.0 QEMU x86_64 target and are checked into `samples/qnx/`. Durations from a virtual machine are labelled indicative in every output. What is and is not verified is listed in [`docs/STATUS.md`](docs/STATUS.md).
 
 ---
 
@@ -203,7 +203,7 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 
 ---
 
-## Built like a real tool, not a slide deck
+## Evidence
 
 | Evidence | Where |
 | --- | --- |
@@ -213,7 +213,7 @@ From a contract table to the thread that took the CPU. Screenshots of the HTML r
 | Under a kernel-call storm: 0 events dropped with `TraceEvent()` filtering, 40 million with plain `tracelogger` | [`docs/m0-findings.md`](docs/m0-findings.md) §6 |
 | On QNX's own network stack, with no Tiktik code in the load: passes beside a priority-10 load, and names the priority-30 `sh` that kept `io-sock` off the CPU for 2.32 s | [`examples/qnx-services/`](examples/qnx-services/tiktik.yaml), [`docs/m0-findings.md`](docs/m0-findings.md) §7 |
 | 22 bugs found by running on real QNX and against a live model, each listed with its fix | [`docs/STATUS.md`](docs/STATUS.md) |
-| Ten places where the real target contradicted the first design, with the exact commands and output | [`docs/m0-findings.md`](docs/m0-findings.md) |
+| Every place the real target contradicted the first design, with the exact commands and output | [`docs/m0-findings.md`](docs/m0-findings.md) |
 | 92 host tests, no QNX install needed | [`host/tests/`](host/tests/) |
 | A coding agent fixed the inversion on the target through MCP alone | [`docs/agent-loop.md`](docs/agent-loop.md) |
 | A step-by-step codelab in the QNX codelab format, every step run from a fresh clone | [`codelab/`](codelab/catch-priority-inversion-qnx8/catch-priority-inversion-qnx8.md) |
@@ -299,8 +299,11 @@ host/                   Python engine, CLI, MCP server, tests
 samples/qnx/            real captures from a QNX 8.0 target
 samples/qnx-services/   captures, JSON and reports from the io-sock runs
 samples/simulated/      captures from Tiktik's scheduler model, labelled simulated
+schema/                 JSON schema for tiktik.yaml
+scripts/                agent-vs-traceprinter checker, MCP launcher, demo helpers
 codelab/                step-by-step tutorial in the QNX codelab format
-docs/                   PRD, status, event format, findings, agent-loop record
+docs/                   PRD, status, event format, findings, agent-loop record, Devpost text
+video/                  demo film: script, Remotion source, captions, recorded target runs
 ```
 
 ---

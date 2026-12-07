@@ -22,7 +22,7 @@ v5 (2026-12-07) replaces v4 for a calmer keynote film: true black ground, white 
 
 # Script v4, as recorded (film v2)
 
-v4 (2026-12-07) replaces v3 after the v1 film was rejected for its look and lack of emotion. Changes: a new voice (ElevenLabs "Sully", eleven_v4, one take), an act that explains why QNX makes Tiktik possible (the microkernel: drivers, the network stack and apps are separate processes talking through a tiny kernel, so the kernel sees every message, lock and switch), the road stakes (60 mph, almost two more feet), an original score and no burned-in captions. The text sent to ElevenLabs is `video/voice/vo-v4.txt` (phonetic spellings: "Cue-nix" for QNX, "Tick-tick" for Tiktik); the caption text with real spellings is `video/film/voice/captions-v4.txt`. Every number still comes from the sources in the v3 table below; the film ledger is `video/film/NOTE.md`.
+v4 (2026-12-07) replaces v3 after the v1 film was rejected for its look and lack of emotion. Changes: a new voice (ElevenLabs "Sully", eleven_v4, one take), an act that explains why QNX makes Tiktik possible (the microkernel: drivers, the network stack and apps are separate processes talking through a tiny kernel, so the kernel sees every message, lock and switch), the road stakes (60 mph, almost two more feet), an original score and no burned-in captions. The v4 voice text used phonetic spellings ("Cue-nix" for QNX, "Tick-tick" for Tiktik) and the captions kept real spellings; both files are in git history. Every number still comes from the sources in the v3 table below; the film ledger is `video/film/NOTE.md`.
 
 The v3 plan follows for history.
 
@@ -55,7 +55,7 @@ About 400 words of voice. Harvester's Brian read 405 words in 150 s (2.7 words/s
 | 8 | 2:18–2:34 | Pipeline figure builds in three steps; then the codelab page. | "A model can explain a finding, but it never decides one. Every name, number and API it writes is checked against the trace and the QNX headers. Tiktik is open source, with a step-by-step codelab for anyone with a free QNX licence." |
 | 9 | 2:34–2:40 | End card: "Tiktik. Deadlines, tested." github.com/yuan05-afk/tiktik · Yuan Andrei C. Mariano · QNX Global Hackathon | "Tiktik. Deadlines, tested." |
 
-The voice text sent to ElevenLabs is `video/voice/vo-v3.txt`: the same words with "QNX" written "Cue-nix", "Tiktik" written "Tick-tick", numbers and units spelled out, and a few delivery tags (`[serious]`, `[confident]`, `[curious]`, `[warmly]`) as in the Harvester voice. Captions keep the real spelling.
+The v3 voice text sent to ElevenLabs (in git history; v5's is `video/film/voice/vo-v5.txt`) had the same words with "QNX" written "Cue-nix", "Tiktik" written "Tick-tick", numbers and units spelled out, and a few delivery tags (`[serious]`, `[confident]`, `[curious]`, `[warmly]`) as in the Harvester voice. Captions keep the real spelling.
 
 ## Claims table
 

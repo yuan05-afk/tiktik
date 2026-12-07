@@ -51,9 +51,10 @@ python tools/mix_v5.py                                   # public/audio/mix-v5.w
 node tools/stills.mjs Film5 look/v5/sheet.png 5 30 60 90 120 150
 npx remotion render src/index.ts Film5 out/tiktik-v5-raw.mp4 --codec=h264 --crf=12 --image-format=png --audio-codec=aac --audio-bitrate=320k
 ffmpeg -i out/tiktik-v5-raw.mp4 -vf format=yuv420p -c:v libx264 -crf 13 -preset slow -color_range tv -colorspace bt709   -color_primaries bt709 -color_trc bt709 -c:a copy -movflags +faststart out/tiktik-v5.mp4
-npx remotion still src/index.ts Thumb5 out/tiktik-v5-thumbnail.png
+npx remotion still src/index.ts ThumbYT out/tiktik-v5-thumbnail.png                  # YouTube, 1280x720
+npx remotion still src/index.ts ThumbDevpost out/devpost-thumbnail.png --scale=1.6   # Devpost, 2400x1600
 python tools/srt.py voice/captions-v5.txt src/v5/timeline.json 0 out/tiktik-v5.en.srt
 python ~/.claude/skills/avp-video-playbook/scripts/qc_render.py out/tiktik-v5.mp4 --expect-duration 154.04 --fps 60 --size 1920x1080
 ```
 
-v2 (graphite and lime, 2:47.88) stays in `src/v2/`; v1 is in git history (`video/film/` at b39bf1d).
+Audio files (the ElevenLabs voice take, the generated score and the WAV stems) and the rendered MP4 are not committed; the film itself is on YouTube. Everything else needed to rebuild the picture is here. Earlier versions are in git history: v2 (graphite and lime, 2:47.88) at 0fa6fd7, v1 at b39bf1d.
