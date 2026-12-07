@@ -112,7 +112,7 @@ export const Reveal: React.FC<{ t: number }> = ({ t }) => {
       {streamP > 0 && <Label style={{ left: 1068, top: 120, opacity: streamP }}>kernel trace · ms from the pedal sample</Label>}
       {repP > 0 && (
         <div style={{ position: 'absolute', left: 90, top: 190, width: 930, opacity: clamp(repP * 1.4), transform: `perspective(1600px) rotateY(${(10 - 4 * repP).toFixed(2)}deg) translateY(${((1 - repP) * 80).toFixed(1)}px) scale(${(0.96 + 0.04 * repP + (t - repA) * 0.012).toFixed(4)})`, transformOrigin: '0 50%' }}>
-          <div style={{ borderRadius: 12, overflow: 'hidden', boxShadow: '0 40px 90px rgba(0,0,0,0.6)' }}>
+          <div style={{ borderRadius: 12, overflow: 'hidden', border: `2px solid ${K.line2}`, boxShadow: '0 40px 90px rgba(0,0,0,0.6)' }}>
             <Img src={staticFile('shots/report-finding.png')} style={{ width: 930, display: 'block' }} />
           </div>
           <div style={{ marginTop: 18, fontFamily: MONO, fontSize: 22, color: K.ink2 }}>the Tiktik report for this run · real output</div>
