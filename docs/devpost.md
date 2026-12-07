@@ -40,11 +40,11 @@ There are five contract types: latency between two trace marks, a period with ji
 `tiktik run` builds your code, deploys it to a QNX 8.0 target, records a kernel trace and checks every contract. When one fails, Tiktik reads the trace to find what the late thread waited on, who held it and who ran instead, and names the cause:
 
 ```
- ✗ brake-latency     25.29 ms worst         limit 2.00 ms   (23 of 913 samples)
+ ✗ brake-latency     25.96 ms worst         limit 2.00 ms   (21 of 837 samples)
 
 ✗ brake-latency — unbounded priority inversion
-  brake_ctrl/ctrl_loop (prio 45) waited 24.94 ms on a semaphore held by diag_logger/main
-  (prio 10). While it waited, telemetry/compress (prio 20) ran for 24.26 ms and kept the
+  brake_ctrl/ctrl_loop (prio 45) waited 25.37 ms on a semaphore held by diag_logger/main
+  (prio 10). While it waited, telemetry/compress (prio 20) ran for 24.64 ms and kept the
   holder off the CPU. A semaphore has no owner, so the kernel could not boost the holder's
   priority. Likely fix: Guard this data with a mutex instead of a semaphore.
   Same root cause: sensor-period, no-inversion, ctrl-blocked
@@ -93,7 +93,7 @@ The README's "QNX 8.0 technology used" table maps each item to its file.
 
 ## Challenges
 
-- **The real target disagreed with the plan, ten times.** The demo's CPU-burn loop made a kernel call on every iteration and dropped 3.1 million trace events in 4 seconds. `REC_MESSAGE` names the receiver, not the sender. QNX timers fire on the 1 ms tick, so the first demo never actually inverted. A shared semaphore had a different address in every process. Each finding and its fix is in `docs/m0-findings.md`.
+- **The real target disagreed with the plan.** The demo's CPU-burn loop made a kernel call on every iteration and dropped 3.1 million trace events in 4 seconds. `REC_MESSAGE` names the receiver, not the sender. QNX timers fire on the 1 ms tick, so the first demo never actually inverted. A shared semaphore had a different address in every process. Each finding and its fix is in `docs/m0-findings.md`.
 - **Finding the holder of a lock nobody owns.** A semaphore has no owner in the kernel. Tiktik works out the holder from who took it and who released it just before the waiter woke, and reports its confidence.
 - **Honesty on a virtual target.** Durations from QEMU are labelled indicative. A late timer is labelled a late wake-up, and time taken by the kernel's own clock thread is labelled kernel overhead, instead of blaming whatever thread happened to be nearby.
 
