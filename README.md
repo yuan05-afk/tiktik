@@ -2,12 +2,12 @@
 
 **Unit tests for deadlines on QNX 8.0. Write a timing requirement as a contract, run it against a real QNX target, and get pass or fail plus the chain of threads that made you late.**
 
-[![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-0E1012)](https://www.qnx.com/developers/docs/8.0/)
+[![QNX SDP 8.0](https://img.shields.io/badge/QNX_SDP-8.0-000000)](https://www.qnx.com/developers/docs/8.0/)
 [![C](https://img.shields.io/badge/Agent-C_·_qcc-555555?logo=c&logoColor=white)](agent/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](host/)
-[![Tests](https://img.shields.io/badge/host_tests-92_passing-3A4048)](host/tests/)
-[![MCP](https://img.shields.io/badge/MCP-8_tools-2B3036)](docs/agent-loop.md)
-[![QNX Global Hackathon](https://img.shields.io/badge/QNX_Global_Hackathon-2026-0E1012)](https://qnx.devpost.com/)
+[![Tests](https://img.shields.io/badge/host_tests-92_passing-3A3A3C)](host/tests/)
+[![MCP](https://img.shields.io/badge/MCP-8_tools-2C2C2E)](docs/agent-loop.md)
+[![QNX Global Hackathon](https://img.shields.io/badge/QNX_Global_Hackathon-2026-000000)](https://qnx.devpost.com/)
 [![Licence: Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-596069)](LICENSE)
 
 **QNX Global Hackathon** submission. Built by **Yuan Andrei C. Mariano**.
