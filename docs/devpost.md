@@ -141,10 +141,19 @@ https://github.com/yuan05-afk/tiktik/blob/main/codelab/catch-priority-inversion-
 # Image gallery
 
 docs/img/devpost/01-finding.png
+Real QNX 8.0 capture: the brake controller waited 25.37 ms on a semaphore held by the logger, while telemetry kept the logger off the CPU.
+
 docs/img/devpost/02-contracts.png
+Timing report on QNX 8.0: 4 of 5 contracts fail. Worst brake latency 25.96 ms against a 2 ms limit, with 0 trace events dropped.
+
 docs/img/devpost/03-starvation.png
+Another bug, another cause: the pedal sensor (prio 45) waited 33.90 ms for the CPU while telemetry (prio 50) kept it.
+
 docs/img/devpost/04-pass.png
+With the fix, all 5 contracts pass on the same QNX 8.0 target: worst brake latency 989 µs against a 2 ms limit.
+
 docs/img/devpost/05-pipeline.png
+How it works: the agent traces and decodes on the QNX 8.0 target; the host checks contracts and names the cause for people, CI and agents.
 
 # Video demo link
 
