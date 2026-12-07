@@ -1,0 +1,40 @@
+Script started on 2026-12-07 10:23:44+08:00 [COMMAND="stty cols 96 rows 30; bash demo.sh" <not executed on terminal>]
+[38;5;245m~/tiktik[0m $ ssh root@192.168.122.123 uname -a
+QNX tiktik-qemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+[38;5;245m~/tiktik[0m $ tiktik run --bug sem-lock
+deploy examples/brake-by-wire/build/x86_64/ → /data/tiktik/demo/
+deploy agent/build/x86_64/ → /data/tiktik/
+serve  /dev/tiktik (QNX resource manager, tiktik-agent serve)
+start  /data/tiktik/demo/run.sh
+capture 5.00 s
+        via /dev/tiktik
+[1mtiktik[0m · target qemu (QNX 8.0.0, x86pc, virtual) · 5.00 s capture · 34,011 events · 0 dropped
+
+ [31m✗[0m brake-latency     25.71 ms worst         limit 2.00 ms   (20 of 789 samples)
+ [31m✗[0m sensor-period     30.16 ms worst gap     limit 5.00 ms ± 1.00 ms   (20 of 707 samples)
+ [31m✗[0m no-inversion      24.90 ms worst         limit 200 µs   (20 of 809 samples)
+ [31m✗[0m ctrl-blocked      25.31 ms worst         limit 1.00 ms   (20 of 809 samples)
+ [32m✓[0m telemetry-budget  28 %                   limit 40 %
+
+[31m✗[0m [1mbrake-latency[0m — unbounded priority inversion
+  brake_ctrl/ctrl_loop (prio 45) waited 25.31 ms on a semaphore held by diag_logger/main (prio 
+10). While it waited, telemetry/compress (prio 20) ran for 24.70 ms and kept the holder off the 
+CPU. A semaphore has no owner, so the kernel could not boost the holder's priority. Likely fix: 
+Guard this data with a mutex instead of a semaphore. QNX mutexes use priority inheritance by 
+default; a semaphore has no owner to boost.
+  [2mSame root cause: sensor-period, no-inversion, ctrl-blocked[0m
+
+1 pass, 4 fail · durations are indicative on a virtual target
+report: tiktik-report.html
+[38;5;245m~/tiktik[0m $ ssh root@192.168.122.123 cat /dev/tiktik/status
+state     idle
+captures  1 done, 0 failed
+last      34011 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
+verdicts  (posted by the host after its last run)
+FAIL  brake-latency     25.71 ms worst       limit 2.00 ms
+FAIL  sensor-period     30.16 ms worst gap   limit 5.00 ms ± 1.00 ms
+FAIL  no-inversion      24.90 ms worst       limit 200 µs
+FAIL  ctrl-blocked      25.31 ms worst       limit 1.00 ms
+PASS  telemetry-budget  28 %                 limit 40 %
+
+Script done on 2026-12-07 10:24:03+08:00 [COMMAND_EXIT_CODE="0"]
