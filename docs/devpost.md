@@ -10,7 +10,7 @@ Write a timing contract, run it on a real QNX 8.0 target, and get pass or fail p
 
 # Thumbnail
 
-docs/img/devpost/01-finding.png
+docs/img/devpost/00-thumbnail.png
 
 # About the project
 
