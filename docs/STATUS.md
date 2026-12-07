@@ -103,6 +103,6 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
 1. Video: done. v5 is on YouTube: https://youtu.be/tCl4n11rR9Y (uploaded 2026-12-07 with `video/film/out/YOUTUBE.md`; linked from the README and `docs/devpost.md`).
-2. Paste `docs/devpost.md` into the Devpost form (the video and codelab links are filled in) and submit by Dec 14.
+2. Devpost: submitted 2026-12-07, https://devpost.com/software/tiktik-unit-tests-for-deadlines (editable until the deadline; `docs/devpost.md` is the text of record).
 3. Watch qnx/codelabs#104 for review comments.
 4. If time remains: Raspberry Pi run (no hardware so far).
