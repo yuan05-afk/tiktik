@@ -4,7 +4,7 @@ capture/
 audition/
 out/*.mp4
 out/*.jpg
-out/render.log
+out/*.log
 public/audio/*.wav
 audio/*.wav
 music/*.mp3

@@ -10,6 +10,8 @@ BURN = out.endswith('.json')
 MAX = 58 if BURN else 84
 script = re.sub(r'\[[^\]]*\]', ' ', open(script_path, encoding='utf-8').read()).replace('...', '…').split()
 heard = json.load(open(words_path, encoding='utf-8'))
+if isinstance(heard, dict):  # a master timeline ({film, words, ...})
+    heard = heard['words']
 ALIAS = {'tictic': 'tiktik', 'tictics': 'tiktiks', 'cunyx': 'qnx', 'cunyxs': 'qnxs', 'break': 'brake', 'breaks': 'brakes', 'pointed': 'point', 'plane': 'plain'}  # how ASR heard the narrator
 norm = lambda w: (lambda n: ALIAS.get(n, n))(re.sub(r'[^a-z0-9]', '', w.lower()))
 

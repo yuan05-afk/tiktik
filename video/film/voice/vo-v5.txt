@@ -1,0 +1,17 @@
+[hushed] July, nineteen ninety-seven. A spacecraft on Mars began resetting itself. Again... and again. Nothing was broken. It was late. A low-priority task held a lock. A high-priority task waited for it. And a task in the middle kept the first one off the CPU.
+
+[tense] Today, on Cue-nix eight, I wrote the same bug into a brake-by-wire demo. The brake command is due in two milliseconds. It leaves after... twenty-four. At sixty miles an hour, that's two more feet. Nothing crashes. And nothing tells you why.
+
+[confident] This is Tick-tick. Unit tests for deadlines. You write the deadline as a contract. Tick-tick reads the kernel's own trace, and tells you who made you late. The logger held the lock. Telemetry kept it off the CPU. A semaphore has no owner, so nothing could boost it. Mars, all over again.
+
+[curious] Why Cue-nix? Because it's a microkernel. Drivers, the network stack, your app: each is its own process, talking through a tiny kernel. So the kernel sees every message, every lock, every switch. [confident] Tick-tick listens, from a resource manager on the target, and its decoding matches Cue-nix's own tools, event for event. If a trace ever drops events, it never calls that a pass.
+
+[curious] Then I handed the brake bug to an AI coding agent, with one instruction: make the contracts pass. No shell. Only Tick-tick's tools. It read the blame, swapped the semaphore for a mutex that inherits priority, rebuilt, and ran them again.
+
+[confident] Twenty-four milliseconds... became five hundred ninety-four microseconds. Five contracts. All passing. In thirty-six seconds. [warmly] The same fix engineers sent to Mars: priority inheritance. This time, caught on the ground.
+
+[warmly] And it isn't only brakes. A robot arm that has to stop in time. A pump's next dose. A train signal. A drone holding still in the wind. A relay that trips the grid in milliseconds. If it runs on Cue-nix and it has a deadline, Tick-tick can test it.
+
+A model can explain a finding, but it never decides one. Every name, number and API it writes is checked against the trace and the Cue-nix headers. Tick-tick is open source, with a codelab to try it today.
+
+Tick-tick. Deadlines, tested.

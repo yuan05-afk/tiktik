@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 (session 5, later: the pitch film v2 is built, `video/film/`, after v1 was rejected for its look; before that: live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
+Last updated: 2026-12-07 (session 5, latest: the pitch film v5, a black-and-white keynote cut with a use-case act, replaces v2 as the film to upload; before that: film v2, live AI runs with Groq, API-name guard, report redesign, README rewrite, codelab PR; then capture through `TraceEvent()`, the `/dev/tiktik` resource manager, a stricter AI guard, contracts on QNX's own network stack). Keep this file honest; it is the handover between sessions.
 
 Public repo: https://github.com/yuan05-afk/tiktik (Apache-2.0). Commits use the GitHub noreply address.
 
@@ -29,7 +29,7 @@ Target: QNX SDP 8.0 (Build 141) QEMU x86_64 image from `mkqnximage`, 2 CPUs, KVM
 | MCP server (`tiktik mcp`) | All 8 tools listed and called over real stdio by an MCP client; `tiktik_build_deploy` + `tiktik_run` drive the real target |
 | Agent loop | A coding agent (headless, MCP tools plus Read/Edit/Grep/Glob, no shell) took the seeded sem-lock build from 4 failing contracts to 5 passing in 13 turns, 36 s, on the target. Full record: `docs/agent-loop.md` |
 | Codelab | `codelab/catch-priority-inversion-qnx8/` (QNX codelab format). Every command and output re-run from a fresh clone of the public repo on the target, including the raw `tracelogger`/`traceprinter` step |
-| Pitch film | `video/film/` (Remotion source in `src/v2/`, mix tool, captions, thumbnail, YouTube copy, `NOTE.md` ledger of real vs designed). v2, 2:47.88, 1080p60: dark "Telemetry" look, ElevenLabs narration (voice Sully, one take, script v4) and an original ElevenLabs Music score with synthesized sound design, mixed to -14 LUFS; no burned-in captions (YouTube shows the SRT). Adds an act on why QNX makes Tiktik possible (the microkernel). Device shot: the real `tiktik run --bug sem-lock` session recorded on the target (`video/runs/rec-session.*`), played ×3. Rules pass (Devpost overview, PRD §13): under 3 min, original music, no third-party logos (GitHub header cropped off the screenshots), every speed-up labelled, the real HTML report and the real INCONCLUSIVE rule from `contracts.py` on screen instead of designed stand-ins. v1 (cream, burned-in captions) was rejected and lives in git history. The MP4 itself is not committed |
+| Pitch film | `video/film/` (Remotion source in `src/v5/`, mix tool `tools/mix_v5.py`, captions, thumbnail, YouTube copy, `NOTE.md` ledger of real vs designed). **v5**, 2:34.04, 1080p60: keynote look (true black, white accent, red only for late), ElevenLabs narration (voice Sully, one take, script v5) and an original ElevenLabs Music score with synthesized sound design, mixed to -14 LUFS; no burned-in captions (YouTube shows the SRT). Acts: Mars, the brake bug, Tiktik and its blame, why QNX (microkernel), the real target session (`video/runs/rec-session.*`, played whole at ×4), traceprinter match, the INCONCLUSIVE rule, the agent fix (24.36 ms to 594 µs), and a use-case act (brakes, robot arms, infusion pumps, rail signals, drones, grid protection) drawn as labelled illustrations with example deadlines, not measurements. The network-stack scene from v2 was cut for time. Rules pass: under 3 min, original music, no third-party logos, every speed-up labelled. v2 (graphite and lime, 2:47.88) stays in `src/v2/`; v1 lives in git history. The MP4 itself is not committed |
 | Late-wakeup blame | A period miss where the thread was barely blocked is labelled `late_wakeup` (timer delivered late) instead of being pinned on a short wait. Regression tests |
 
 ## Bugs the target exposed (all fixed, each with a regression test or a measurement)
@@ -102,7 +102,7 @@ Capture day for the film (2026-12-07, outputs in `video/runs/`): `tiktik doctor`
 
 Submission target is Dec 14 (deadline Dec 16, 3:00 am Manila).
 
-1. Video: built (`video/film/`). Watch it once with sound, then upload to YouTube as **Public** with `video/film/out/YOUTUBE.md` (title, description, chapters, captions, thumbnail; answer Yes to synthetic content).
+1. Video: v5 built (`video/film/out/tiktik-v5.mp4`, not committed). Watch it once with sound, then upload to YouTube as **Public** with `video/film/out/YOUTUBE.md` (title, description, chapters, `tiktik-v5.en.srt`, `tiktik-v5-thumbnail.png`; answer Yes to synthetic content).
 2. Paste `docs/devpost.md` into the Devpost form; add the video link (the codelab link is filled in).
 3. Watch qnx/codelabs#104 for review comments.
 4. If time remains: Raspberry Pi run (no hardware so far).

@@ -1,6 +1,6 @@
-# YouTube upload copy (v2)
+# YouTube upload copy (v5)
 
-Upload `tiktik-v2.mp4`, the thumbnail `tiktik-v2-thumbnail.png` and the captions `tiktik-v2.en.srt` (Subtitles → Upload file → With timing, English). Visibility: **Public** (the Devpost form rejects unlisted, private and password-protected videos). Nothing is burned in; YouTube shows the captions.
+Upload `tiktik-v5.mp4`, the thumbnail `tiktik-v5-thumbnail.png` and the captions `tiktik-v5.en.srt` (Subtitles → Upload file → With timing, English). Visibility: **Public** (the Devpost form rejects unlisted, private and password-protected videos). Nothing is burned in; YouTube shows the captions.
 
 When YouTube asks about altered or synthetic content, answer **Yes**. The narration is a synthetic voice (ElevenLabs) and the score was generated with ElevenLabs Music.
 
@@ -18,6 +18,7 @@ Tiktik checks deadlines on QNX the way unit tests check code. You write each dea
 - Decodes traces exactly as QNX's traceprinter does: 19,371 of 19,371 events match.
 - Under a kernel-call storm, plain tracing dropped 40,428,398 events; Tiktik's filtered capture dropped none. If a trace drops events, the result is INCONCLUSIVE, never a pass.
 - Includes MCP tools, so a coding agent can run the contracts, read the blame chain and fix the code. In this demo the agent went from red to green in 36 seconds.
+- Not only for cars: the contracts (latency, period, max blocked time, no priority inversion, CPU budget) fit any QNX 8.0 program with a deadline, such as robot arms, infusion pumps, rail signals, drones and grid protection relays.
 - Fixed rules decide each verdict. A model only explains it, and every name, number and API it writes is checked against the trace and the QNX 8.0 headers.
 
 Code (Apache-2.0): https://github.com/yuan05-afk/tiktik
@@ -26,20 +27,20 @@ Submitted to the QNX codelabs: https://github.com/qnx/codelabs/pull/104
 
 Chapters
 00:00 Mars, 1997
-00:20 The same bug on QNX 8.0
-00:39 Tiktik: timing contracts and blame
-01:03 Why QNX: a microkernel
-01:18 Running on the QNX 8.0 target
-01:36 QNX's own network stack
-01:48 A coding agent fixes it
-02:07 24 ms to 594 µs: priority inheritance
-02:26 Rules decide, a model explains
+00:22 The same bug on QNX 8.0
+00:40 Tiktik: timing contracts and blame
+01:00 Why QNX: a microkernel
+01:13 Running on the QNX 8.0 target
+01:25 A coding agent fixes it
+01:41 24 ms to 594 µs: priority inheritance
+01:57 Anywhere a deadline matters
+02:14 Rules decide, a model explains
 
-Every number in this film comes from a capture committed to the repository; see video/film/NOTE.md. The terminal at 1:18 is a recording of a real run on the target, played at 3x. The Mars, road and microkernel pictures are illustrations and are labelled as such. Timings were measured on a QEMU target, so durations are indicative.
+Every number in this film comes from a capture committed to the repository; see video/film/NOTE.md. The terminal at 1:13 is a recording of a real run on the target, played at 4x; the agent's clock is sped up and labelled. The Mars, road, microkernel and use-case pictures are illustrations and are labelled as such; the deadlines shown for robot arms, pumps, rail, drones and grid relays are examples, not measurements. Timings were measured on a QEMU target, so durations are indicative.
 Narration: synthetic voice (ElevenLabs). Music: original score generated with ElevenLabs Music; sound design synthesized for the film. Type: Archivo and JetBrains Mono (SIL OFL).
 
 Built for the QNX Global Hackathon 2026.
 
 ## Tags
 
-QNX, QNX 8.0, real-time, RTOS, microkernel, priority inversion, kernel tracing, timing analysis, embedded, MCP, developer tools
+QNX, QNX 8.0, real-time, RTOS, microkernel, priority inversion, kernel tracing, timing analysis, embedded, MCP, developer tools, robotics, medical devices, rail, drones, power grid

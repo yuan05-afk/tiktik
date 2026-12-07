@@ -1,3 +1,25 @@
+# Script v5, as recorded (film v5)
+
+v5 (2026-12-07) replaces v4 for a calmer keynote film: true black ground, white accent, one idea per frame. Changes from v4: "Nothing was broken. It was late."; the network-stack act is cut (its 40,428,398 number stays on screen over the INCONCLUSIVE rule); a new act says Tiktik is not only for cars and shows six use cases as labelled illustrations with example deadlines ("any QNX 8.0 program"); the close ends on "with a codelab to try it today". Same voice (ElevenLabs "Sully", eleven_v4, one take, 137.4 s; film 2:34.04). Text sent to ElevenLabs: `video/film/voice/vo-v5.txt`; caption text with real spellings: `video/film/voice/captions-v5.txt`. Every measured number still comes from the sources in the v3 table below; the use-case deadlines are examples, not measurements, and are labelled so on screen. Film ledger: `video/film/NOTE.md`.
+
+> July, 1997. A spacecraft on Mars began resetting itself. Again... and again. Nothing was broken. It was late. A low-priority task held a lock. A high-priority task waited for it. And a task in the middle kept the first one off the CPU.
+>
+> Today, on QNX 8, I wrote the same bug into a brake-by-wire demo. The brake command is due in 2 milliseconds. It leaves after... 24. At 60 miles an hour, that's two more feet. Nothing crashes. And nothing tells you why.
+>
+> This is Tiktik. Unit tests for deadlines. You write the deadline as a contract. Tiktik reads the kernel's own trace, and tells you who made you late. The logger held the lock. Telemetry kept it off the CPU. A semaphore has no owner, so nothing could boost it. Mars, all over again.
+>
+> Why QNX? Because it's a microkernel. Drivers, the network stack, your app: each is its own process, talking through a tiny kernel. So the kernel sees every message, every lock, every switch. Tiktik listens, from a resource manager on the target, and its decoding matches QNX's own tools, event for event. If a trace ever drops events, it never calls that a pass.
+>
+> Then I handed the brake bug to an AI coding agent, with one instruction: make the contracts pass. No shell. Only Tiktik's tools. It read the blame, swapped the semaphore for a mutex that inherits priority, rebuilt, and ran them again.
+>
+> 24 milliseconds... became 594 microseconds. Five contracts. All passing. In 36 seconds. The same fix engineers sent to Mars: priority inheritance. This time, caught on the ground.
+>
+> And it isn't only brakes. A robot arm that has to stop in time. A pump's next dose. A train signal. A drone holding still in the wind. A relay that trips the grid in milliseconds. If it runs on QNX and it has a deadline, Tiktik can test it.
+>
+> A model can explain a finding, but it never decides one. Every name, number and API it writes is checked against the trace and the QNX headers. Tiktik is open source, with a codelab to try it today.
+>
+> Tiktik. Deadlines, tested.
+
 # Script v4, as recorded (film v2)
 
 v4 (2026-12-07) replaces v3 after the v1 film was rejected for its look and lack of emotion. Changes: a new voice (ElevenLabs "Sully", eleven_v4, one take), an act that explains why QNX makes Tiktik possible (the microkernel: drivers, the network stack and apps are separate processes talking through a tiny kernel, so the kernel sees every message, lock and switch), the road stakes (60 mph, almost two more feet), an original score and no burned-in captions. The text sent to ElevenLabs is `video/voice/vo-v4.txt` (phonetic spellings: "Cue-nix" for QNX, "Tick-tick" for Tiktik); the caption text with real spellings is `video/film/voice/captions-v4.txt`. Every number still comes from the sources in the v3 table below; the film ledger is `video/film/NOTE.md`.

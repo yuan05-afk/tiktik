@@ -1,0 +1,213 @@
+WEBVTT
+
+1
+00:00:01.600 --> 00:00:03.610
+July, 1997.
+
+2
+00:00:04.320 --> 00:00:07.010
+A spacecraft on Mars
+began resetting itself.
+
+3
+00:00:07.360 --> 00:00:09.070
+Again… and again.
+
+4
+00:00:09.540 --> 00:00:11.650
+Nothing was broken. It was late.
+
+5
+00:00:12.440 --> 00:00:14.710
+A low-priority task held a lock.
+
+6
+00:00:14.920 --> 00:00:17.290
+A high-priority task waited for it.
+
+7
+00:00:17.320 --> 00:00:20.250
+And a task in the middle kept
+the first one off the CPU.
+
+8
+00:00:22.420 --> 00:00:26.930
+Today, on QNX 8, I wrote the same
+bug into a brake-by-wire demo.
+
+9
+00:00:27.200 --> 00:00:29.490
+The brake command is
+due in 2 milliseconds.
+
+10
+00:00:29.900 --> 00:00:31.850
+It leaves after… 24.
+
+11
+00:00:32.100 --> 00:00:34.930
+At 60 miles an hour, that's two more feet.
+
+12
+00:00:35.740 --> 00:00:38.510
+Nothing crashes.
+And nothing tells you why.
+
+13
+00:00:40.240 --> 00:00:43.190
+This is Tiktik. Unit tests for deadlines.
+
+14
+00:00:44.280 --> 00:00:46.270
+You write the deadline as a contract.
+
+15
+00:00:46.420 --> 00:00:50.330
+Tiktik reads the kernel's own trace,
+and tells you who made you late.
+
+16
+00:00:50.460 --> 00:00:51.970
+The logger held the lock.
+
+17
+00:00:52.320 --> 00:00:53.970
+Telemetry kept it off the CPU.
+
+18
+00:00:54.340 --> 00:00:57.570
+A semaphore has no owner,
+so nothing could boost it.
+
+19
+00:00:57.820 --> 00:01:01.730
+Mars, all over again. Why QNX?
+
+20
+00:01:01.840 --> 00:01:03.190
+Because it's a microkernel.
+
+21
+00:01:03.900 --> 00:01:06.640
+Drivers, the network stack,
+your app: each is
+
+22
+00:01:06.660 --> 00:01:09.590
+its own process,
+talking through a tiny kernel.
+
+23
+00:01:09.800 --> 00:01:13.570
+So the kernel sees every message,
+every lock, every switch.
+
+24
+00:01:13.820 --> 00:01:16.830
+Tiktik listens,
+from a resource manager on the target,
+
+25
+00:01:16.860 --> 00:01:20.890
+and its decoding matches QNX's
+own tools, event for event.
+
+26
+00:01:20.980 --> 00:01:24.590
+If a trace ever drops events,
+it never calls that a pass.
+
+27
+00:01:25.740 --> 00:01:28.440
+Then I handed the brake
+bug to an AI coding agent,
+
+28
+00:01:28.460 --> 00:01:31.690
+with one instruction:
+make the contracts pass.
+
+29
+00:01:31.980 --> 00:01:34.020
+No shell. Only Tiktik's tools.
+
+30
+00:01:34.040 --> 00:01:37.300
+It read the blame,
+swapped the semaphore for a mutex
+
+31
+00:01:37.320 --> 00:01:40.770
+that inherits priority,
+rebuilt, and ran them again.
+
+32
+00:01:41.820 --> 00:01:45.540
+24 milliseconds… became 594 microseconds.
+
+33
+00:01:45.560 --> 00:01:47.130
+Five contracts.
+
+34
+00:01:47.280 --> 00:01:49.850
+All passing. In 36 seconds.
+
+35
+00:01:50.640 --> 00:01:54.410
+The same fix engineers sent to Mars:
+priority inheritance.
+
+36
+00:01:54.560 --> 00:01:56.330
+This time, caught on the ground.
+
+37
+00:01:57.460 --> 00:01:58.870
+And it isn't only brakes.
+
+38
+00:01:59.020 --> 00:02:01.330
+A robot arm that has to stop in time.
+
+39
+00:02:01.420 --> 00:02:04.090
+A pump's next dose. A train signal.
+
+40
+00:02:04.200 --> 00:02:06.350
+A drone holding still in the wind.
+
+41
+00:02:06.540 --> 00:02:09.070
+A relay that trips the
+grid in milliseconds.
+
+42
+00:02:09.460 --> 00:02:13.430
+If it runs on QNX and it has a
+deadline, Tiktik can test it.
+
+43
+00:02:14.460 --> 00:02:17.870
+A model can explain a finding,
+but it never decides one.
+
+44
+00:02:18.040 --> 00:02:20.780
+Every name, number and API it writes is
+
+45
+00:02:20.800 --> 00:02:23.330
+checked against the trace
+and the QNX headers.
+
+46
+00:02:23.660 --> 00:02:26.870
+Tiktik is open source,
+with a codelab to try it today.
+
+47
+00:02:28.200 --> 00:02:30.550
+Tiktik. Deadlines, tested.
+

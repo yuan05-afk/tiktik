@@ -1,0 +1,116 @@
+{
+ "composition_plan": {
+  "positive_global_styles": [
+   "instrumental cinematic electronic score",
+   "minimal refined product film",
+   "premium and elegant",
+   "120 bpm",
+   "precise rhythmic pulse",
+   "polished modern mix",
+   "emotional arc"
+  ],
+  "negative_global_styles": [
+   "vocals",
+   "lyrics",
+   "choir",
+   "song structure",
+   "acoustic guitar",
+   "comedic",
+   "lo-fi",
+   "heavy metal",
+   "EDM festival drop",
+   "cheesy orchestral hits"
+  ],
+  "sections": [
+   {
+    "section_name": "Mars, cold open",
+    "positive_local_styles": [
+     "sparse eerie ambient",
+     "deep sub drone",
+     "soft high clock-like pulse",
+     "distant space atmosphere",
+     "slow suspense",
+     "minor key",
+     "no drums"
+    ],
+    "negative_local_styles": [
+     "drums",
+     "melody hook",
+     "bright chords"
+    ],
+    "duration_ms": 22000,
+    "lines": []
+   },
+   {
+    "section_name": "The road, tension",
+    "positive_local_styles": [
+     "low pulsing synth bass like a heartbeat",
+     "rising tension",
+     "tight muted percussion entering",
+     "minor key",
+     "ends on a clean cut to silence"
+    ],
+    "negative_local_styles": [
+     "calm",
+     "bright",
+     "big drop"
+    ],
+    "duration_ms": 18000,
+    "lines": []
+   },
+   {
+    "section_name": "Reveal, clean confidence",
+    "positive_local_styles": [
+     "confident minimal electronic groove",
+     "bright precise synth arpeggio",
+     "clean modern drums",
+     "forward momentum",
+     "major lift",
+     "elegant and restrained"
+    ],
+    "negative_local_styles": [
+     "dark",
+     "dubstep",
+     "busy"
+    ],
+    "duration_ms": 20400,
+    "lines": []
+   },
+   {
+    "section_name": "Inside the microkernel",
+    "positive_local_styles": [
+     "interlocking glassy arpeggios like messages passing",
+     "steady propulsive groove",
+     "curious and precise",
+     "building layers",
+     "technical elegance"
+    ],
+    "negative_local_styles": [
+     "chaotic",
+     "aggressive"
+    ],
+    "duration_ms": 25000,
+    "lines": []
+   },
+   {
+    "section_name": "The agent works, build",
+    "positive_local_styles": [
+     "tense rising build",
+     "faster pulse",
+     "filter sweeps opening",
+     "anticipation",
+     "holds on the edge before release"
+    ],
+    "negative_local_styles": [
+     "resolution",
+     "calm",
+     "drop too early"
+    ],
+    "duration_ms": 16200,
+    "lines": []
+   }
+  ]
+ },
+ "model_id": "music_v1",
+ "respect_sections_durations": true
+}

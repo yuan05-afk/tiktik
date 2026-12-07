@@ -120,6 +120,8 @@ It also gives a coding agent hands on a real-time target. `tiktik mcp` is an MCP
 
 It works on code it did not write. `examples/qnx-services` puts contracts on QNX's own network stack, `io-sock`, while the stock `ping` runs, with nothing instrumented. Beside a busy loop at priority 10 every contract passes; with the loop at priority 30, Tiktik reports that `io-sock` waited 2.32 s for a CPU and names the priority-30 `sh` that held it.
 
+The brake demo is one example, not the limit. The five contract types (latency, period with jitter, maximum blocked time, no priority inversion, CPU budget) are written against trace marks and thread names, so they fit any QNX 8.0 program with a deadline: a robot arm that must stop within a few milliseconds, an infusion pump's dosing period, a rail signal's command-to-brake time, a drone's control loop, a grid protection relay's trip time. Nothing in Tiktik is specific to cars.
+
 ## How we built it
 
 ```
